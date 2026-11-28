@@ -1,17 +1,56 @@
 import { useState } from 'react'
+import { isApiError, useAuth } from '../api'
+
+/** 서버 규칙과 같게 맞춘다 (apps/server/src/common/password.ts) */
+const MIN_LENGTH = 8
+const MAX_LENGTH = 72
+
+/** 입력값 검사. 문제가 없으면 null */
+function validate(newPassword: string, confirmPassword: string) {
+  if (!newPassword) return '새 비밀번호를 입력해 주세요.'
+  if (newPassword.length < MIN_LENGTH)
+    return `비밀번호는 ${MIN_LENGTH}자 이상이어야 해요.`
+  if (newPassword.length > MAX_LENGTH)
+    return `비밀번호는 ${MAX_LENGTH}자 이하여야 해요.`
+  if (!confirmPassword) return '새 비밀번호를 한 번 더 입력해 주세요.'
+  if (newPassword !== confirmPassword) return '두 비밀번호가 서로 달라요.'
+  return null
+}
 
 /**
  * 첫 로그인 비밀번호 변경 폼. 잠금화면(LockScreen) 안에서 로그인 폼 대신 보여준다.
  * 스타일은 LockScreen.css를 같이 쓴다.
  */
 export default function ChangePasswordForm() {
+  const { changePassword } = useAuth()
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // TODO: 다음 단계에서 입력값 검사(8~72자, 두 칸 일치) + changePassword() 연결
-  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (isSubmitting) return
+
+    const invalid = validate(newPassword, confirmPassword)
+    if (invalid) {
+      setError(invalid)
+      return
+    }
+
+    setError('')
+    setIsSubmitting(true)
+    try {
+      await changePassword(newPassword)
+      // 성공하면 로그인 상태가 바뀌면서 App이 자동으로 데스크톱을 보여준다
+    } catch (err) {
+      if (!isApiError(err)) setError('알 수 없는 오류가 발생했어요.')
+      else if (err.code === 'NETWORK_ERROR')
+        setError('서버에 연결할 수 없어요.')
+      else setError(err.message) // 서버 메시지는 한글로 온다
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -41,8 +80,12 @@ export default function ChangePasswordForm() {
         describedBy={error ? 'change-password-error' : undefined}
       />
 
-      <button type='submit' className='lock-screen__submit'>
-        비밀번호 변경
+      <button
+        type='submit'
+        className='lock-screen__submit'
+        disabled={isSubmitting}
+      >
+        {isSubmitting ? '변경 중…' : '비밀번호 변경'}
       </button>
       <p id='change-password-error' className='lock-screen__error' role='alert'>
         {error}
