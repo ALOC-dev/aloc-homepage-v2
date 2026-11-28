@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { CircleUserRound } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../api'
 import alocLogo from '../assets/aloc-logo.png'
 
 const timeFormatter = new Intl.DateTimeFormat('ko-KR', {
@@ -66,6 +68,7 @@ function BatteryIcon({
 }
 
 export default function MenuBar() {
+  const { user } = useAuth()
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -102,7 +105,75 @@ export default function MenuBar() {
           <BatteryIcon percent={percent} className='h-5 w-auto' />
         </span>
         <span>{timeFormatter.format(now)}</span>
+        {user && (
+          <UserMenu
+            displayName={
+              user.generation !== null
+                ? `${user.generation}기 ${user.name}`
+                : user.name
+            }
+          />
+        )}
       </div>
     </header>
+  )
+}
+
+/** 사람 아이콘을 누르면 이름과 "로그아웃..."이 있는 드롭다운 메뉴가 열린다 */
+function UserMenu({ displayName }: { displayName: string }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  // 메뉴 바깥을 누르거나 Esc를 누르면 닫기
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  return (
+    <div ref={rootRef} className='relative'>
+      <button
+        type='button'
+        onClick={() => setOpen((v) => !v)}
+        className={`flex rounded-md p-1 transition-colors hover:bg-white/15 ${
+          open ? 'bg-white/20' : ''
+        }`}
+        aria-label='내 계정'
+        aria-haspopup='menu'
+        aria-expanded={open}
+      >
+        <CircleUserRound className='h-[18px] w-[18px]' strokeWidth={1.75} />
+      </button>
+
+      {open && (
+        <div
+          role='menu'
+          className='absolute top-full right-0 mt-1.5 w-52 rounded-lg border border-black/10 bg-white/85 p-1 text-[13px] text-ink shadow-[0_10px_30px_-8px_rgba(0,0,0,0.35)] backdrop-blur-xl'
+        >
+          <p className='truncate px-2.5 py-1.5 font-semibold'>{displayName}</p>
+          <div className='mx-1.5 my-1 h-px bg-black/10' />
+          {/* TODO: 다음 단계에서 맥 스타일 확인창을 열고, 확인하면 logout() */}
+          <button
+            type='button'
+            role='menuitem'
+            onClick={() => setOpen(false)}
+            className='w-full rounded-md px-2.5 py-1.5 text-left hover:bg-[#0A84FF] hover:text-white'
+          >
+            로그아웃...
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
