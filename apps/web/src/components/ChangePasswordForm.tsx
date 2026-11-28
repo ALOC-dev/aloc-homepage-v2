@@ -22,7 +22,7 @@ function validate(newPassword: string, confirmPassword: string) {
  * 스타일은 LockScreen.css를 같이 쓴다.
  */
 export default function ChangePasswordForm() {
-  const { changePassword } = useAuth()
+  const { changePassword, logout } = useAuth()
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
@@ -48,6 +48,17 @@ export default function ChangePasswordForm() {
       else if (err.code === 'NETWORK_ERROR')
         setError('서버에 연결할 수 없어요.')
       else setError(err.message) // 서버 메시지는 한글로 온다
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  // 잘못된 계정으로 들어왔을 때 빠져나가기. 로그아웃하면 잠금화면이 로그인 폼으로 돌아간다
+  async function handleSwitchAccount() {
+    if (isSubmitting) return
+    setIsSubmitting(true)
+    try {
+      await logout()
     } finally {
       setIsSubmitting(false)
     }
@@ -90,6 +101,15 @@ export default function ChangePasswordForm() {
       <p id='change-password-error' className='lock-screen__error' role='alert'>
         {error}
       </p>
+
+      <button
+        type='button'
+        className='lock-screen__link'
+        onClick={handleSwitchAccount}
+        disabled={isSubmitting}
+      >
+        다른 계정으로 로그인
+      </button>
     </form>
   )
 }
