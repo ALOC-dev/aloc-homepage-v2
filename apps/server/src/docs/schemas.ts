@@ -78,6 +78,29 @@ export const MemberDetail = registry.register(
     bio: z
       .string()
       .openapi({ example: '백엔드 공부 중입니다.\n연락: aloc@example.com' }),
+    githubUrl: z
+      .string()
+      .nullable()
+      .openapi({ example: 'https://github.com/ALOC-dev' }),
+    discordUrl: z
+      .string()
+      .nullable()
+      .openapi({ example: 'https://discord.com/users/123456789012345678' }),
+    competitions: z
+      .array(z.string())
+      .openapi({
+        description: '대회·수상 이력 (등록 순서 유지)',
+        example: ['ICPC 서울 리저널 2026 본선'],
+      }),
+    projects: z
+      .array(
+        z.object({
+          id: z.number().int(),
+          title: z.string(),
+          status: z.enum(['ongoing', 'ended']),
+        }),
+      )
+      .openapi({ description: '참여 프로젝트 (최근 참여순)' }),
   }),
 )
 

@@ -43,7 +43,7 @@ registry.registerPath({
   tags,
   summary: '멤버 상세',
   description:
-    '공개. 이메일은 별도 필드 없이 본인이 bio에 적을 때만 노출됩니다.',
+    '공개. 이메일은 별도 필드 없이 본인이 bio에 적을 때만 노출됩니다. github/discord 링크, 대회 이력, 참여 프로젝트 포함.',
   request: { params: idParams('userId') },
   responses: { 200: ok(MemberDetail), 404: errors[404] },
 })
@@ -52,13 +52,19 @@ registry.registerPath({
   method: 'patch',
   path: '/members/me',
   tags,
-  summary: '내 소개 수정',
-  description: 'bio 최대 500자, 줄바꿈 허용. 빈 문자열이면 자기소개 없음.',
+  summary: '내 프로필 수정',
+  description:
+    '보낸 필드만 수정. bio 최대 500자, 줄바꿈 허용(빈 문자열이면 자기소개 없음). githubUrl은 github.com 주소만, discordUrl은 http(s) 주소. 링크에 빈 문자열이나 null을 보내면 삭제. competitions는 보낸 배열로 통째로 교체(최대 30개, 각 200자 이하).',
   security: auth,
   request: {
     body: json(
       updateMeBody.openapi({
-        example: { bio: '백엔드 공부 중입니다.\n연락: aloc@example.com' },
+        example: {
+          bio: '백엔드 공부 중입니다.\n연락: aloc@example.com',
+          githubUrl: 'https://github.com/ALOC-dev',
+          discordUrl: 'https://discord.com/users/123456789012345678',
+          competitions: ['ICPC 서울 리저널 2026 본선'],
+        },
       }),
     ),
   },
@@ -100,7 +106,8 @@ registry.registerPath({
   path: '/members/{userId}',
   tags,
   summary: '다른 멤버 정보 수정 (관리자)',
-  description: '보낸 필드만 수정. fieldIds를 보내면 분야를 그 목록으로 교체.',
+  description:
+    '보낸 필드만 수정. fieldIds를 보내면 분야를 그 목록으로 교체. bio·githubUrl·discordUrl·competitions 규칙은 PATCH /members/me 와 같음.',
   security: auth,
   request: {
     params: idParams('userId'),
