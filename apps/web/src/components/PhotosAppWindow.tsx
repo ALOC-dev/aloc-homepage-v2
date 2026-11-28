@@ -17,34 +17,12 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import dinner1 from '../assets/photos/dinner-1.jpg'
-import dinner2 from '../assets/photos/dinner-2.jpg'
-import dinnerClose from '../assets/photos/dinner-close.jpg'
-import dinnerWide from '../assets/photos/dinner-wide.jpg'
-import graduationBanner from '../assets/photos/graduation-banner.jpg'
-import otGroup from '../assets/photos/ot-group.jpg'
+import { useAlbum, useAlbums } from '../api'
+import AuthImage from './AuthImage'
 import TrafficLights from './TrafficLights'
 
-type Photo = {
-  id: string
-  caption: string
-  src: string
-  fit?: 'cover' | 'contain'
-}
-
-const PHOTOS: Photo[] = [
-  { id: 'ot-group', caption: '5기 OT', src: otGroup },
-  { id: 'dinner-1', caption: '뒤풀이', src: dinner1 },
-  { id: 'dinner-2', caption: '저녁 모임', src: dinner2 },
-  {
-    id: 'graduation',
-    caption: '졸업 축하',
-    src: graduationBanner,
-    fit: 'contain',
-  },
-  { id: 'dinner-wide', caption: '정기 모임', src: dinnerWide },
-  { id: 'dinner-close', caption: '다같이 한 끼', src: dinnerClose },
-]
+/** 앨범 목록은 한 번에 최대 100개까지 받는다 (서버 size 최대값) */
+const ALBUM_PAGE_SIZE = 100
 
 const PINNED_ITEMS: { icon: LucideIcon; label: string }[] = [
   { icon: Heart, label: '즐겨찾기' },
@@ -68,8 +46,23 @@ export default function PhotosAppWindow({
     () => typeof window !== 'undefined' && window.innerWidth >= 640,
   )
   const [view, setView] = useState<'year' | 'month' | 'all'>('all')
-  const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null)
-  const selectedPhoto = PHOTOS.find((p) => p.id === selectedPhotoId)
+
+  // 화면 흐름: 앨범 목록 → 앨범 사진 목록 → 사진 크게 보기
+  const [selectedAlbumId, setSelectedAlbumId] = useState<number | null>(null)
+  const [selectedPhotoId, setSelectedPhotoId] = useState<number | null>(null)
+
+  const albumsQuery = useAlbums({ page: 1, size: ALBUM_PAGE_SIZE })
+  const albums = albumsQuery.data?.data ?? []
+  const albumQuery = useAlbum(selectedAlbumId ?? undefined)
+  const album = selectedAlbumId !== null ? albumQuery.data : undefined
+  const photos = album?.photos ?? []
+  const selectedIndex = photos.findIndex((p) => p.id === selectedPhotoId)
+  const selectedPhoto = selectedIndex >= 0 ? photos[selectedIndex] : undefined
+
+  function openAlbum(albumId: number) {
+    setSelectedPhotoId(null)
+    setSelectedAlbumId(albumId)
+  }
 
   return (
     <section
@@ -126,12 +119,9 @@ export default function PhotosAppWindow({
                   : 'cursor-grab active:cursor-grabbing'
               }`}
             >
+              {/* 서버 사진에는 설명이 없어서 순번만 표시 (팀 결정) */}
               <p className='truncate text-sm font-semibold text-ink'>
-                {selectedPhoto.caption}
-              </p>
-              <p className='truncate text-[11px] text-muted'>
-                {PHOTOS.findIndex((p) => p.id === selectedPhoto.id) + 1}/
-                {PHOTOS.length}
+                {selectedIndex + 1}/{photos.length}
               </p>
             </div>
 
@@ -152,6 +142,17 @@ export default function PhotosAppWindow({
           </>
         ) : (
           <>
+            {selectedAlbumId !== null && (
+              <button
+                type='button'
+                onClick={() => setSelectedAlbumId(null)}
+                className='rounded-md p-1 text-muted hover:bg-black/5'
+                aria-label='앨범 목록으로'
+              >
+                <ChevronLeft className='h-5 w-5' strokeWidth={2} />
+              </button>
+            )}
+
             <div
               data-drag-handle
               className={`min-w-0 flex-1 touch-none py-1 select-none ${
@@ -161,10 +162,14 @@ export default function PhotosAppWindow({
               }`}
             >
               <p className='truncate font-display text-sm font-semibold text-ink'>
-                보관함
+                {selectedAlbumId !== null ? (album?.title ?? '앨범') : '보관함'}
               </p>
               <p className='truncate text-[11px] text-muted'>
-                ALOC와 함께한 순간들
+                {selectedAlbumId !== null
+                  ? album
+                    ? `사진 ${album.photos.length}장`
+                    : ' '
+                  : 'ALOC와 함께한 순간들'}
               </p>
             </div>
 
@@ -235,46 +240,97 @@ export default function PhotosAppWindow({
 
         <div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
           {selectedPhoto ? (
+            // 사진 크게 보기
             <div className='flex min-h-0 flex-1 items-center justify-center bg-black/[0.03] p-5'>
-              <img
-                src={selectedPhoto.src}
-                alt={selectedPhoto.caption}
-                draggable={false}
+              <AuthImage
+                key={selectedPhoto.id}
+                url={selectedPhoto.url}
+                alt={`사진 ${selectedIndex + 1}`}
                 className='max-h-full max-w-full rounded-lg object-contain shadow-[0_20px_40px_-12px_rgba(28,27,41,0.4)]'
               />
             </div>
-          ) : (
+          ) : selectedAlbumId !== null ? (
+            // 앨범 안 사진 목록
             <div className='p-5'>
-              <p className='mb-3 text-sm font-semibold text-ink'>모든 사진</p>
-              <div className='grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2'>
-                {PHOTOS.map((photo) => (
-                  <figure
-                    key={photo.id}
-                    onClick={() => setSelectedPhotoId(photo.id)}
-                    className='group relative aspect-square cursor-pointer overflow-hidden rounded-lg bg-ink'
-                  >
-                    <img
-                      src={photo.src}
-                      alt={photo.caption}
-                      draggable={false}
-                      className={`h-full w-full transition-transform duration-300 group-hover:scale-110 ${
-                        photo.fit === 'contain'
-                          ? 'object-contain'
-                          : 'object-cover'
-                      }`}
-                    />
-                    <figcaption className='absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-2 pt-6 pb-1.5 text-[11px] font-medium text-white'>
-                      {photo.caption}
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
+              {albumQuery.isPending ? (
+                <StatusText>불러오는 중…</StatusText>
+              ) : albumQuery.isError ? (
+                <StatusText>앨범을 불러오지 못했어요.</StatusText>
+              ) : photos.length === 0 ? (
+                <StatusText>이 앨범에는 아직 사진이 없어요.</StatusText>
+              ) : (
+                <div className='grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2'>
+                  {photos.map((photo, i) => (
+                    <button
+                      key={photo.id}
+                      type='button'
+                      onClick={() => setSelectedPhotoId(photo.id)}
+                      className='group relative aspect-square cursor-pointer overflow-hidden rounded-lg bg-ink'
+                      aria-label={`사진 ${i + 1} 크게 보기`}
+                    >
+                      <AuthImage
+                        url={photo.url}
+                        className='h-full w-full object-cover transition-transform duration-300 group-hover:scale-110'
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            // 앨범 목록
+            <div className='p-5'>
+              <p className='mb-3 text-sm font-semibold text-ink'>앨범</p>
+              {albumsQuery.isPending ? (
+                <StatusText>불러오는 중…</StatusText>
+              ) : albumsQuery.isError ? (
+                <StatusText>앨범 목록을 불러오지 못했어요.</StatusText>
+              ) : albums.length === 0 ? (
+                <StatusText>아직 앨범이 없어요.</StatusText>
+              ) : (
+                <div className='grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-3 gap-y-4'>
+                  {albums.map((a) => (
+                    <button
+                      key={a.id}
+                      type='button'
+                      onClick={() => openAlbum(a.id)}
+                      className='group flex cursor-pointer flex-col gap-1.5 text-left'
+                    >
+                      <div className='relative aspect-square overflow-hidden rounded-lg bg-black/5'>
+                        {a.coverUrl ? (
+                          <AuthImage
+                            url={a.coverUrl}
+                            alt={a.title}
+                            className='h-full w-full object-cover transition-transform duration-300 group-hover:scale-110'
+                          />
+                        ) : (
+                          <div className='flex h-full w-full items-center justify-center text-muted'>
+                            <ImageIcon className='h-8 w-8' strokeWidth={1.5} />
+                          </div>
+                        )}
+                      </div>
+                      <div className='min-w-0 px-0.5'>
+                        <p className='truncate text-[13px] font-medium text-ink'>
+                          {a.title}
+                        </p>
+                        <p className='text-[11px] text-muted'>
+                          {a.photoCount}장
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
     </section>
   )
+}
+
+function StatusText({ children }: { children: string }) {
+  return <p className='text-sm text-muted'>{children}</p>
 }
 
 function SidebarGroup({
