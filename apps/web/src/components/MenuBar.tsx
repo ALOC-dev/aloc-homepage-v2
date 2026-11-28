@@ -183,7 +183,7 @@ function UserMenu({ displayName }: { displayName: string }) {
             role='menuitem'
             onClick={handleLogout}
             disabled={loggingOut}
-            className='w-full rounded-md px-2.5 py-1.5 text-left hover:bg-[#0A84FF] hover:text-white disabled:pointer-events-none disabled:opacity-50'
+            className='w-full rounded-md px-2.5 py-1.5 text-left text-[#FF3B30] hover:bg-[#0A84FF] hover:text-white disabled:pointer-events-none disabled:opacity-50'
           >
             {loggingOut ? '로그아웃 중…' : '로그아웃'}
           </button>
