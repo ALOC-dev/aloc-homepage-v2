@@ -192,6 +192,12 @@
 .lock-screen__input-wrap:has(input[aria-invalid='true']) {
   border-color: #ffe2dc;
 }
+.lock-screen__hint {
+  margin: 0 0 4px;
+  color: #ffffffd9;
+  font-size: 13px;
+  line-height: 19px;
+}
 .lock-screen__error {
   min-height: 18px;
   margin: 0;

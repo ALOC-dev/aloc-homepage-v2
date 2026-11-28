@@ -1,5 +1,6 @@
 import { useAuth, isApiError } from '../api'
 import { useEffect, useState } from 'react'
+import ChangePasswordForm from './ChangePasswordForm'
 import './LockScreen.css'
 import './Wallpaper.css'
 
@@ -11,7 +12,8 @@ function LockScreen() {
   const [submitted, setSubmitted] = useState(false)
   const [now, setNow] = useState(() => new Date())
 
-  const { login } = useAuth()
+  // mustChangePassword: 임시 비밀번호로 로그인했으면 true (새로고침해도 유지)
+  const { login, mustChangePassword } = useAuth()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
@@ -35,12 +37,9 @@ function LockScreen() {
     setError('')
     setIsSubmitting(true)
     try {
-      const result = await login(loginId.trim(), password)
-      if (result.mustChangePassword) {
-        setError('첫 로그인입니다. 비밀번호 변경이 필요해요.')
-        return
-      }
-      // 성공하면 로그인 상태가 바뀌면서 App이 자동으로 데스크톱을 보여준다
+      await login(loginId.trim(), password)
+      // 성공하면 로그인 상태가 바뀌면서 App이 자동으로 데스크톱을 보여준다.
+      // 비밀번호 변경이 필요하면 mustChangePassword가 true가 되어 아래에서 변경 폼을 보여준다
     } catch (err) {
       if (!isApiError(err)) {
         setError('알 수 없는 오류가 발생했어요.')
@@ -118,75 +117,83 @@ function LockScreen() {
           />
         </div>
         <h1 id='lock-screen-user'>ALOC</h1>
-        <form className='lock-screen__form' onSubmit={handleLogin} noValidate>
-          <label className='lock-screen__sr-only' htmlFor='lock-screen-id'>
-            아이디
-          </label>
-          <div className='lock-screen__input-wrap'>
-            <input
-              id='lock-screen-id'
-              name='loginId'
-              type='text'
-              autoComplete='username'
-              autoCapitalize='none'
-              spellCheck={false}
-              value={loginId}
-              onChange={(e) => {
-                setLoginId(e.target.value)
-                setError('')
-              }}
-              placeholder='아이디'
-              aria-invalid={submitted && !loginId.trim()}
-              aria-describedby={error ? 'lock-screen-error' : undefined}
-            />
-          </div>
-          <label
-            className='lock-screen__sr-only'
-            htmlFor='lock-screen-password'
-          >
-            비밀번호
-          </label>
-          <div className='lock-screen__input-wrap'>
-            <input
-              id='lock-screen-password'
-              name='password'
-              type={showPassword ? 'text' : 'password'}
-              autoComplete='current-password'
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value)
-                setError('')
-              }}
-              placeholder='비밀번호'
-              aria-invalid={submitted && !password.trim()}
-              aria-describedby={error ? 'lock-screen-error' : undefined}
-            />
-            <button
-              type='button'
-              className='lock-screen__password-toggle'
-              aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 표시'}
-              aria-controls='lock-screen-password'
-              aria-pressed={showPassword}
-              onClick={() => setShowPassword((show) => !show)}
+        {mustChangePassword ? (
+          <ChangePasswordForm />
+        ) : (
+          <form className='lock-screen__form' onSubmit={handleLogin} noValidate>
+            <label className='lock-screen__sr-only' htmlFor='lock-screen-id'>
+              아이디
+            </label>
+            <div className='lock-screen__input-wrap'>
+              <input
+                id='lock-screen-id'
+                name='loginId'
+                type='text'
+                autoComplete='username'
+                autoCapitalize='none'
+                spellCheck={false}
+                value={loginId}
+                onChange={(e) => {
+                  setLoginId(e.target.value)
+                  setError('')
+                }}
+                placeholder='아이디'
+                aria-invalid={submitted && !loginId.trim()}
+                aria-describedby={error ? 'lock-screen-error' : undefined}
+              />
+            </div>
+            <label
+              className='lock-screen__sr-only'
+              htmlFor='lock-screen-password'
             >
-              <svg viewBox='0 0 24 24' fill='none' aria-hidden='true'>
-                <path d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z' />
-                <circle cx='12' cy='12' r='3' />
-                {showPassword && <path d='m3 3 18 18' />}
-              </svg>
+              비밀번호
+            </label>
+            <div className='lock-screen__input-wrap'>
+              <input
+                id='lock-screen-password'
+                name='password'
+                type={showPassword ? 'text' : 'password'}
+                autoComplete='current-password'
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  setError('')
+                }}
+                placeholder='비밀번호'
+                aria-invalid={submitted && !password.trim()}
+                aria-describedby={error ? 'lock-screen-error' : undefined}
+              />
+              <button
+                type='button'
+                className='lock-screen__password-toggle'
+                aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 표시'}
+                aria-controls='lock-screen-password'
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((show) => !show)}
+              >
+                <svg viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+                  <path d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z' />
+                  <circle cx='12' cy='12' r='3' />
+                  {showPassword && <path d='m3 3 18 18' />}
+                </svg>
+              </button>
+            </div>
+            <button
+              type='submit'
+              className='lock-screen__submit'
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? '로그인 중…' : '로그인'}
             </button>
-          </div>
-          <button
-            type='submit'
-            className='lock-screen__submit'
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? '로그인 중…' : '로그인'}
-          </button>
-          <p id='lock-screen-error' className='lock-screen__error' role='alert'>
-            {error}
-          </p>
-        </form>
+            <p
+              id='lock-screen-error'
+              className='lock-screen__error'
+              role='alert'
+            >
+              {error}
+            </p>
+          </form>
+        )}
       </section>
     </main>
   )
