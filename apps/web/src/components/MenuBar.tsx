@@ -119,10 +119,25 @@ export default function MenuBar() {
   )
 }
 
-/** 사람 아이콘을 누르면 이름과 "로그아웃..."이 있는 드롭다운 메뉴가 열린다 */
+/** 사람 아이콘을 누르면 이름과 "로그아웃"이 있는 드롭다운 메뉴가 열린다 */
 function UserMenu({ displayName }: { displayName: string }) {
+  const { logout } = useAuth()
   const [open, setOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+
+  // 서버 요청이 실패해도 logout()이 화면을 로그아웃 상태로 바꾸고,
+  // App.tsx가 로그인 상태를 보고 잠금화면으로 보낸다
+  async function handleLogout() {
+    if (loggingOut) return // 중복 클릭 방지
+    setLoggingOut(true)
+    try {
+      await logout()
+    } finally {
+      setLoggingOut(false)
+      setOpen(false)
+    }
+  }
 
   // 메뉴 바깥을 누르거나 Esc를 누르면 닫기
   useEffect(() => {
@@ -163,14 +178,14 @@ function UserMenu({ displayName }: { displayName: string }) {
         >
           <p className='truncate px-2.5 py-1.5 font-semibold'>{displayName}</p>
           <div className='mx-1.5 my-1 h-px bg-black/10' />
-          {/* TODO: 다음 단계에서 맥 스타일 확인창을 열고, 확인하면 logout() */}
           <button
             type='button'
             role='menuitem'
-            onClick={() => setOpen(false)}
-            className='w-full rounded-md px-2.5 py-1.5 text-left hover:bg-[#0A84FF] hover:text-white'
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className='w-full rounded-md px-2.5 py-1.5 text-left hover:bg-[#0A84FF] hover:text-white disabled:pointer-events-none disabled:opacity-50'
           >
-            로그아웃...
+            {loggingOut ? '로그아웃 중…' : '로그아웃'}
           </button>
         </div>
       )}
