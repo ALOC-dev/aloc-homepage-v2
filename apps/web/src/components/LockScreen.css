@@ -192,12 +192,42 @@
 .lock-screen__input-wrap:has(input[aria-invalid='true']) {
   border-color: #ffe2dc;
 }
+.lock-screen__hint {
+  margin: 0 0 4px;
+  color: #ffffffd9;
+  font-size: 13px;
+  line-height: 19px;
+}
 .lock-screen__error {
   min-height: 18px;
   margin: 0;
   color: #fff0eb;
   font-size: 12px;
   line-height: 18px;
+}
+.lock-screen__link {
+  align-self: center;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #ffffffcc;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.lock-screen__link:hover:not(:disabled) {
+  color: white;
+  text-decoration: underline;
+}
+.lock-screen__link:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.lock-screen__link:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .lock-screen__sr-only {
   position: absolute;
