@@ -29,8 +29,11 @@ export default function MaterialUploadForm({
   onCreated,
 }: {
   onCancel: () => void
-  /** 올리기가 끝나면 새 발표 id를 넘긴다 (상세 화면으로 이동) */
-  onCreated: (materialId: number) => void
+  /**
+   * 올리기가 끝나면 새 발표 id를 넘긴다 (상세 화면으로 이동).
+   * 파일·링크 일부가 실패했으면 partialFailure=true → 창에서 알림을 띄운다
+   */
+  onCreated: (materialId: number, partialFailure: boolean) => void
 }) {
   const { data: semesters = [] } = useSemesters()
   const [semesterId, setSemesterId] = useState<number | null>(null)
@@ -147,12 +150,7 @@ export default function MaterialUploadForm({
     }
 
     setSaving(false)
-    if (failed) {
-      alert(
-        '발표는 올렸지만 일부 파일이나 링크를 올리지 못했어요. 상세 화면에서 다시 추가해 주세요.',
-      )
-    }
-    onCreated(materialId)
+    onCreated(materialId, failed)
   }
 
   return (

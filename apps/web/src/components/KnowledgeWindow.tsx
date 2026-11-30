@@ -1,6 +1,7 @@
 import { ChevronLeft, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useMaterials, useSemesters, type Semester } from '../api'
+import MacAlert from './MacAlert'
 import MaterialDetailView from './MaterialDetailView'
 import MaterialUploadForm from './MaterialUploadForm'
 import TrafficLights from './TrafficLights'
@@ -83,6 +84,8 @@ export default function KnowledgeWindow({
   )
   // 발표 올리기 화면 (프로필 편집처럼 목록 자리에 보여준다)
   const [uploading, setUploading] = useState(false)
+  // 발표는 올렸지만 파일·링크 일부가 실패했을 때 알림
+  const [partialFailure, setPartialFailure] = useState(false)
 
   return (
     <section
@@ -140,13 +143,17 @@ export default function KnowledgeWindow({
         {uploading ? (
           <MaterialUploadForm
             onCancel={() => setUploading(false)}
-            onCreated={(materialId) => {
+            onCreated={(materialId, failed) => {
               setUploading(false)
               setSelectedMaterialId(materialId) // 올린 발표의 상세 화면으로 이동
+              setPartialFailure(failed)
             }}
           />
         ) : selectedMaterialId !== null ? (
-          <MaterialDetailView materialId={selectedMaterialId} />
+          <MaterialDetailView
+            materialId={selectedMaterialId}
+            onDeleted={() => setSelectedMaterialId(null)}
+          />
         ) : isPending ? (
           <p className='text-sm text-muted'>불러오는 중…</p>
         ) : isError ? (
@@ -165,6 +172,14 @@ export default function KnowledgeWindow({
           </div>
         )}
       </div>
+
+      {partialFailure && (
+        <MacAlert
+          title='일부를 올리지 못했어요'
+          message='발표는 올라갔지만 일부 파일이나 링크를 올리지 못했어요. 상세 화면에서 다시 추가해 주세요.'
+          onConfirm={() => setPartialFailure(false)}
+        />
+      )}
     </section>
   )
 }

@@ -1,13 +1,19 @@
-import { FileText, Link2, Plus } from 'lucide-react'
+import { FileText, Link2, Plus, X } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
 import {
   fetchFileBlob,
   isApiError,
   useAddMaterialLink,
+  useAuth,
+  useDeleteFile,
+  useDeleteLink,
+  useDeleteMaterial,
   useMaterial,
   useUploadMaterialFiles,
   type MaterialDetail,
 } from '../api'
+import MacAlert from './MacAlert'
+import MaterialEditForm from './MaterialEditForm'
 import {
   ALLOWED_EXTENSIONS,
   checkFiles,
@@ -17,6 +23,7 @@ import {
 } from './materialRules'
 
 type MaterialFile = MaterialDetail['files'][number]
+type MaterialLink = MaterialDetail['links'][number]
 
 /** 1234567 → "1.2MB" */
 function formatSize(bytes: number) {
@@ -47,32 +54,121 @@ async function openFile(file: MaterialFile) {
   }
 }
 
+/** 삭제 확인창에 띄울 대상 */
+type DeleteTarget =
+  | { kind: 'material' }
+  | { kind: 'file'; file: MaterialFile }
+  | { kind: 'link'; link: MaterialLink }
+
 /** 발표 상세 화면. 지식공유회 창 안에서 목록 대신 보여준다 */
 export default function MaterialDetailView({
   materialId,
+  onDeleted,
 }: {
   materialId: number
+  /** 발표를 삭제하면 목록으로 돌아가기 */
+  onDeleted: () => void
 }) {
   const { data: material, isPending, isError } = useMaterial(materialId)
+  // 수정·삭제는 관리자만 (서버도 관리자만 허용)
+  const { isAdmin } = useAuth()
+  const [editing, setEditing] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null)
+  const [deleteError, setDeleteError] = useState('')
+
+  const deleteMaterial = useDeleteMaterial()
+  const deleteFile = useDeleteFile()
+  const deleteLink = useDeleteLink()
+  const deleting =
+    deleteMaterial.isPending || deleteFile.isPending || deleteLink.isPending
 
   if (isPending) return <p className='text-sm text-muted'>불러오는 중…</p>
   if (isError)
     return <p className='text-sm text-muted'>발표를 불러오지 못했어요.</p>
 
+  if (editing) {
+    return (
+      <MaterialEditForm
+        material={material}
+        onCancel={() => setEditing(false)}
+        onSaved={() => setEditing(false)}
+      />
+    )
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return
+    try {
+      if (deleteTarget.kind === 'material') {
+        await deleteMaterial.mutateAsync(materialId)
+        setDeleteTarget(null)
+        onDeleted()
+        return
+      }
+      if (deleteTarget.kind === 'file')
+        await deleteFile.mutateAsync(deleteTarget.file.id)
+      else await deleteLink.mutateAsync(deleteTarget.link.id)
+      setDeleteTarget(null)
+    } catch (err) {
+      setDeleteTarget(null)
+      setDeleteError(errorMessage(err))
+    }
+  }
+
+  const deleteAlert =
+    deleteTarget?.kind === 'material'
+      ? {
+          title: `'${material.title}' 발표를 삭제할까요?`,
+          message: '첨부 파일과 링크도 함께 삭제되고, 되돌릴 수 없어요.',
+        }
+      : deleteTarget?.kind === 'file'
+        ? {
+            title: `'${deleteTarget.file.originalName}' 파일을 삭제할까요?`,
+            message: '삭제한 파일은 되돌릴 수 없어요.',
+          }
+        : deleteTarget?.kind === 'link'
+          ? {
+              title: `'${deleteTarget.link.title || deleteTarget.link.url}' 링크를 삭제할까요?`,
+            }
+          : null
+
   return (
     <article className='mx-auto flex max-w-2xl flex-col gap-6'>
-      <div>
-        <p className='text-sm font-medium text-muted'>
-          {material.semester.name}
-        </p>
-        <h2 className='mt-1 font-display text-2xl font-bold text-ink'>
-          {material.title}
-        </h2>
-        <p className='mt-1 text-sm text-muted'>
-          {material.createdBy.name} ·{' '}
-          {new Date(material.createdAt).toLocaleDateString('ko-KR')}
-        </p>
+      <div className='flex items-start gap-3'>
+        <div className='min-w-0 flex-1'>
+          <p className='text-sm font-medium text-muted'>
+            {material.semester.name}
+          </p>
+          <h2 className='mt-1 font-display text-2xl font-bold text-ink'>
+            {material.title}
+          </h2>
+          <p className='mt-1 text-sm text-muted'>
+            {material.createdBy.name} ·{' '}
+            {new Date(material.createdAt).toLocaleDateString('ko-KR')}
+          </p>
+        </div>
+
+        {isAdmin && (
+          <div className='flex shrink-0 gap-2'>
+            <button
+              type='button'
+              onClick={() => setEditing(true)}
+              className='rounded-md bg-black/5 px-3 py-1 text-xs font-medium text-ink hover:bg-black/10'
+            >
+              수정
+            </button>
+            <button
+              type='button'
+              onClick={() => setDeleteTarget({ kind: 'material' })}
+              className='rounded-md bg-black/5 px-3 py-1 text-xs font-medium text-[#FF3B30] hover:bg-[#FF3B30]/10'
+            >
+              삭제
+            </button>
+          </div>
+        )}
       </div>
+
+      {deleteError && <ErrorText>{deleteError}</ErrorText>}
 
       {material.content && (
         <p className='text-sm leading-relaxed whitespace-pre-wrap text-ink'>
@@ -80,8 +176,43 @@ export default function MaterialDetailView({
         </p>
       )}
 
-      <FilesSection materialId={material.id} files={material.files} />
-      <LinksSection materialId={material.id} links={material.links} />
+      <FilesSection
+        materialId={material.id}
+        files={material.files}
+        onDelete={
+          isAdmin
+            ? (file) => {
+                setDeleteError('')
+                setDeleteTarget({ kind: 'file', file })
+              }
+            : undefined
+        }
+      />
+      <LinksSection
+        materialId={material.id}
+        links={material.links}
+        onDelete={
+          isAdmin
+            ? (link) => {
+                setDeleteError('')
+                setDeleteTarget({ kind: 'link', link })
+              }
+            : undefined
+        }
+      />
+
+      {deleteAlert && (
+        <MacAlert
+          title={deleteAlert.title}
+          message={deleteAlert.message}
+          confirmLabel='삭제'
+          cancelLabel='취소'
+          destructive
+          busy={deleting}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
     </article>
   )
 }
@@ -90,9 +221,12 @@ export default function MaterialDetailView({
 function FilesSection({
   materialId,
   files,
+  onDelete,
 }: {
   materialId: number
   files: MaterialFile[]
+  /** 관리자일 때만 넘어온다 → 줄마다 삭제 버튼 */
+  onDelete?: (file: MaterialFile) => void
 }) {
   const uploadFiles = useUploadMaterialFiles()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -151,11 +285,11 @@ function FilesSection({
       ) : (
         <ul className='-mx-3 flex flex-col'>
           {files.map((file) => (
-            <li key={file.id}>
+            <li key={file.id} className='flex items-center'>
               <button
                 type='button'
                 onClick={() => openFile(file)}
-                className='flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-black/5'
+                className='flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-black/5'
               >
                 <FileText
                   className='h-5 w-5 shrink-0 text-[#0A84FF]'
@@ -168,6 +302,12 @@ function FilesSection({
                   {formatSize(file.size)}
                 </span>
               </button>
+              {onDelete && (
+                <DeleteButton
+                  label={`${file.originalName} 삭제`}
+                  onClick={() => onDelete(file)}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -181,9 +321,12 @@ function FilesSection({
 function LinksSection({
   materialId,
   links,
+  onDelete,
 }: {
   materialId: number
-  links: MaterialDetail['links']
+  links: MaterialLink[]
+  /** 관리자일 때만 넘어온다 → 줄마다 삭제 버튼 */
+  onDelete?: (link: MaterialLink) => void
 }) {
   const addLink = useAddMaterialLink()
   const [adding, setAdding] = useState(false)
@@ -233,12 +376,12 @@ function LinksSection({
       ) : (
         <ul className='-mx-3 flex flex-col'>
           {links.map((link) => (
-            <li key={link.id}>
+            <li key={link.id} className='flex items-center'>
               <a
                 href={link.url}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-black/5'
+                className='flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 hover:bg-black/5'
               >
                 <Link2
                   className='h-5 w-5 shrink-0 text-[#0A84FF]'
@@ -253,6 +396,12 @@ function LinksSection({
                   </span>
                 )}
               </a>
+              {onDelete && (
+                <DeleteButton
+                  label={`${link.title || link.url} 삭제`}
+                  onClick={() => onDelete(link)}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -344,6 +493,27 @@ function AddButton({
     >
       <Plus className='h-3.5 w-3.5' strokeWidth={2.25} />
       {children}
+    </button>
+  )
+}
+
+/** 파일·링크 줄 오른쪽의 삭제(×) 버튼 (관리자만) */
+function DeleteButton({
+  label,
+  onClick,
+}: {
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type='button'
+      onClick={onClick}
+      className='ml-1 shrink-0 rounded-md p-1.5 text-muted hover:bg-[#FF3B30]/10 hover:text-[#FF3B30]'
+      aria-label={label}
+      title='삭제'
+    >
+      <X className='h-4 w-4' strokeWidth={2} />
     </button>
   )
 }
