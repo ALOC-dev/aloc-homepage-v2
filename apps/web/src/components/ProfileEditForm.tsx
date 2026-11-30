@@ -1,6 +1,15 @@
 import { X } from 'lucide-react'
-import { type ReactNode, useRef, useState } from 'react'
-import { isApiError, useUpdateMyProfile, type MemberDetail } from '../api'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import {
+  isApiError,
+  useDeleteMyPhoto,
+  useUpdateMyProfile,
+  useUploadMyPhoto,
+  type MemberDetail,
+} from '../api'
+
+/** 서버가 받는 사진 형식 */
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 /** 서버 규칙과 같게 맞춘다 (PATCH /members/me 문서) */
 const BIO_MAX = 500
@@ -36,12 +45,15 @@ function validate(githubUrl: string, discordUrl: string) {
 export default function ProfileEditForm({
   member,
   avatar,
+  avatarWithoutPhoto,
   onCancel,
   onDone,
 }: {
   member: MemberDetail
   /** 프로필 창의 Avatar를 그대로 받아서 보여준다 */
   avatar: ReactNode
+  /** 사진을 지웠을 때 미리보기 (이름 첫 글자 원) */
+  avatarWithoutPhoto: ReactNode
   onCancel: () => void
   onDone: () => void
 }) {
@@ -53,7 +65,53 @@ export default function ProfileEditForm({
   const [error, setError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const updateProfile = useUpdateMyProfile()
-  const saving = updateProfile.isPending
+  const uploadPhoto = useUploadMyPhoto()
+  const deletePhoto = useDeleteMyPhoto()
+  const saving =
+    updateProfile.isPending || uploadPhoto.isPending || deletePhoto.isPending
+
+  // 사진은 '완료'를 누를 때 같이 저장한다 (팀 결정). 그 전까지는 미리보기만 바꾼다
+  // newPhoto: 새로 고른 사진 파일과 미리보기 주소(blob:...)
+  const [newPhoto, setNewPhoto] = useState<{ file: File; url: string } | null>(
+    null,
+  )
+  const [removePhoto, setRemovePhoto] = useState(false)
+
+  // 미리보기 주소는 메모리를 쓰므로 바꿀 때·화면을 닫을 때 해제한다
+  const previewUrlRef = useRef<string | null>(null)
+  function replaceNewPhoto(next: { file: File; url: string } | null) {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    previewUrlRef.current = next?.url ?? null
+    setNewPhoto(next)
+  }
+  useEffect(
+    () => () => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    },
+    [],
+  )
+
+  const hasPhoto =
+    newPhoto !== null || (member.photoUrl !== null && !removePhoto)
+
+  function handlePickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // 같은 파일을 다시 골라도 동작하도록
+    if (!file) return
+    if (!PHOTO_TYPES.includes(file.type)) {
+      setError('사진은 jpg, png, webp 파일만 올릴 수 있어요.')
+      return
+    }
+    setError('')
+    replaceNewPhoto({ file, url: URL.createObjectURL(file) })
+    setRemovePhoto(false)
+  }
+
+  function handleRemovePhoto() {
+    replaceNewPhoto(null)
+    // 원래 사진이 있었으면 저장할 때 서버에서도 지운다
+    setRemovePhoto(member.photoUrl !== null)
+  }
 
   function addCompetition() {
     const title = newCompetition.trim()
@@ -87,6 +145,10 @@ export default function ProfileEditForm({
 
     setError('')
     try {
+      // 사진 먼저 저장. 실패하면 아래 프로필 저장은 하지 않는다
+      if (newPhoto) await uploadPhoto.mutateAsync({ photo: newPhoto.file })
+      else if (removePhoto) await deletePhoto.mutateAsync()
+
       await updateProfile.mutateAsync({
         bio,
         // 빈 칸이면 null을 보내서 링크 삭제
@@ -111,7 +173,17 @@ export default function ProfileEditForm({
     >
       {/* 사진 + 이름 */}
       <div className='flex items-center gap-5'>
-        {avatar}
+        {newPhoto ? (
+          <img
+            src={newPhoto.url}
+            alt='새 프로필 사진 미리보기'
+            className='h-24 w-24 shrink-0 rounded-full object-cover'
+          />
+        ) : removePhoto ? (
+          avatarWithoutPhoto
+        ) : (
+          avatar
+        )}
         <div className='flex min-w-0 flex-1 flex-col gap-2'>
           <div>
             <h2 className='font-display text-2xl font-bold text-ink'>
@@ -122,18 +194,24 @@ export default function ProfileEditForm({
             </p>
           </div>
           <div className='flex gap-2'>
-            {/* TODO: 다음 단계에서 사진 올리기(PUT /members/me/photo) 연결 */}
             <input
               ref={fileInputRef}
               type='file'
-              accept='image/jpeg,image/png,image/webp'
+              accept={PHOTO_TYPES.join(',')}
+              onChange={handlePickPhoto}
               className='hidden'
             />
-            <SmallButton onClick={() => fileInputRef.current?.click()}>
+            <SmallButton
+              onClick={() => fileInputRef.current?.click()}
+              disabled={saving}
+            >
               사진 변경
             </SmallButton>
-            {/* TODO: 다음 단계에서 사진 삭제(DELETE /members/me/photo) 연결 */}
-            {member.photoUrl && <SmallButton>사진 삭제</SmallButton>}
+            {hasPhoto && (
+              <SmallButton onClick={handleRemovePhoto} disabled={saving}>
+                사진 삭제
+              </SmallButton>
+            )}
           </div>
         </div>
 
@@ -277,16 +355,19 @@ function EditRow({
 
 function SmallButton({
   onClick,
+  disabled,
   children,
 }: {
   onClick?: () => void
+  disabled?: boolean
   children: ReactNode
 }) {
   return (
     <button
       type='button'
       onClick={onClick}
-      className='shrink-0 rounded-md bg-black/5 px-2.5 py-1 text-xs font-medium text-ink hover:bg-black/10'
+      disabled={disabled}
+      className='shrink-0 rounded-md bg-black/5 px-2.5 py-1 text-xs font-medium text-ink hover:bg-black/10 disabled:opacity-50'
     >
       {children}
     </button>

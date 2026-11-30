@@ -313,6 +313,12 @@ export default function ProfileWindow({
               avatar={
                 <Avatar member={selected} className='h-24 w-24 text-4xl' />
               }
+              avatarWithoutPhoto={
+                <Avatar
+                  member={{ ...selected, photoUrl: null }}
+                  className='h-24 w-24 text-4xl'
+                />
+              }
               onCancel={() => setEditing(false)}
               onDone={() => setEditing(false)}
             />
