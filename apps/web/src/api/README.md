@@ -157,16 +157,17 @@ try {
 
 ### 개인 프로필 — [`ProfileWindow.tsx`](../components/ProfileWindow.tsx)
 
-| 지금 (`profileData.ts`)                                  | 서버                                                     | 훅                       |
-| -------------------------------------------------------- | -------------------------------------------------------- | ------------------------ |
-| `PROFILE_GENERATIONS` (기수별 목록)                      | 멤버 목록 → `generation`으로 직접 묶기                   | `useMembers()`           |
-| 선택한 사람 상세                                         | 멤버 상세                                                | `useMember(userId)`      |
-| `id: string`                                             | `userId: number`                                         |                          |
-| `generation: '5기'`                                      | `generation: 5` (숫자, 없으면 `null`)                    | `` `${g}기` ``로 표시    |
-| `bio`                                                    | `bio` (빈 문자열일 수 있음)                              |                          |
-| ⚠️ `githubUrl`, `discordUrl`, `projects`, `competitions` | **없음**                                                 |                          |
-| ⚠️ 상단 필터 (개발자/연구실/공기업/IT외직군)             | 분야(`fields`)는 있지만 값이 다름 (프론트엔드, 백엔드 …) | `useMemberFields()`      |
-| (없음)                                                   | `photoUrl` (프로필 사진)                                 | `useAuthImage(photoUrl)` |
+| 지금 (`profileData.ts`)                      | 서버                                                     | 훅                       |
+| -------------------------------------------- | -------------------------------------------------------- | ------------------------ |
+| `PROFILE_GENERATIONS` (기수별 목록)          | 멤버 목록 → `generation`으로 직접 묶기                   | `useMembers()`           |
+| 선택한 사람 상세                             | 멤버 상세                                                | `useMember(userId)`      |
+| `id: string`                                 | `userId: number`                                         |                          |
+| `generation: '5기'`                          | `generation: 5` (숫자, 없으면 `null`)                    | `` `${g}기` ``로 표시    |
+| `bio`                                        | `bio` (빈 문자열일 수 있음)                              |                          |
+| `githubUrl`, `discordUrl`, `competitions`    | 같은 이름 (링크는 없으면 `null`, 대회는 문자열 배열)     | `useMember(userId)`      |
+| `projects` (문자열 배열)                     | `projects: { id, title, status }[]` → `title`로 표시     | `useMember(userId)`      |
+| ⚠️ 상단 필터 (개발자/연구실/공기업/IT외직군) | 분야(`fields`)는 있지만 값이 다름 (프론트엔드, 백엔드 …) | `useMemberFields()`      |
+| (없음)                                       | `photoUrl` (프로필 사진)                                 | `useAuthImage(photoUrl)` |
 
 ```ts
 // 기수별로 묶기 예시
@@ -233,7 +234,6 @@ for (const m of members) {
 
 | 항목                                        | 선택지                                                               |
 | ------------------------------------------- | -------------------------------------------------------------------- |
-| 프로필 깃허브·디스코드·프로젝트·대회 이력   | 서버에 필드 추가 요청 / 디자인에서 빼기                              |
 | 프로필 상단 필터 (진로) vs 서버 분야 (기술) | 서버 분야 값을 진로로 바꾸기 / 필터를 분야로 바꾸기                  |
 | 지난 프로젝트를 기수로 묶기                 | 서버에 기수 필드 추가 / 시작일(`startedAt`)로 계산                   |
 | 발표자료 썸네일, 하위 폴더                  | 기본 아이콘 / 서버 기능 추가                                         |
