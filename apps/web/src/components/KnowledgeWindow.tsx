@@ -1,9 +1,10 @@
 import { ChevronLeft, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useMaterials, useSemesters, type Semester } from '../api'
+import { useAuth, useMaterials, useSemesters, type Semester } from '../api'
 import MacAlert from './MacAlert'
 import MaterialDetailView from './MaterialDetailView'
 import MaterialUploadForm from './MaterialUploadForm'
+import { AddSemester, SemesterHeading } from './SemesterControls'
 import TrafficLights from './TrafficLights'
 
 function SlideThumbnail({ title }: { title: string }) {
@@ -22,9 +23,11 @@ function SlideThumbnail({ title }: { title: string }) {
 
 function SemesterSection({
   semester,
+  isAdmin,
   onOpen,
 }: {
   semester: Semester
+  isAdmin: boolean
   onOpen: (materialId: number) => void
 }) {
   const { data: materials, isPending, isError } = useMaterials(semester.id)
@@ -36,32 +39,37 @@ function SemesterSection({
         {semester.name} 자료를 불러오지 못했어요.
       </p>
     )
-  if (materials.length === 0) return null
+  // 빈 학기는 일반 멤버에게는 숨기고, 관리자에게는 보여준다 (이름 수정·삭제를 위해)
+  if (materials.length === 0 && !isAdmin) return null
 
   return (
     <section>
-      <h2 className='mb-4 text-sm font-semibold text-muted'>{semester.name}</h2>
-      <div className='grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-6 gap-y-5'>
-        {materials.map((m) => (
-          <button
-            key={m.id}
-            className='group -m-1 flex cursor-pointer flex-col gap-2 rounded-lg p-1 text-left transition-colors hover:bg-black/5'
-            type='button'
-            onClick={() => onOpen(m.id)}
-          >
-            <SlideThumbnail title={m.title} />
-            <div>
-              <p className='line-clamp-2 text-sm font-medium text-ink group-hover:text-[#0A84FF]'>
-                {m.title}
-              </p>
-              {/* 발표를 올린 사람. 외부 발표자는 관리자가 제목에 이름을 넣는다 (팀 규칙) */}
-              <p className='mt-0.5 truncate text-xs text-muted'>
-                {m.createdBy.name}
-              </p>
-            </div>
-          </button>
-        ))}
-      </div>
+      <SemesterHeading semester={semester} isAdmin={isAdmin} />
+      {materials.length === 0 ? (
+        <p className='text-sm text-muted'>아직 발표가 없어요.</p>
+      ) : (
+        <div className='grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-6 gap-y-5'>
+          {materials.map((m) => (
+            <button
+              key={m.id}
+              className='group -m-1 flex cursor-pointer flex-col gap-2 rounded-lg p-1 text-left transition-colors hover:bg-black/5'
+              type='button'
+              onClick={() => onOpen(m.id)}
+            >
+              <SlideThumbnail title={m.title} />
+              <div>
+                <p className='line-clamp-2 text-sm font-medium text-ink group-hover:text-[#0A84FF]'>
+                  {m.title}
+                </p>
+                {/* 발표를 올린 사람. 외부 발표자는 관리자가 제목에 이름을 넣는다 (팀 규칙) */}
+                <p className='mt-0.5 truncate text-xs text-muted'>
+                  {m.createdBy.name}
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   )
 }
@@ -78,6 +86,8 @@ export default function KnowledgeWindow({
   maximized: boolean
 }) {
   const { data: semesters, isPending, isError } = useSemesters()
+  // 학기 추가·이름 수정·삭제는 관리자만
+  const { isAdmin } = useAuth()
   // 카드를 누르면 그 발표의 상세 화면으로 바뀐다 (null이면 목록)
   const [selectedMaterialId, setSelectedMaterialId] = useState<number | null>(
     null,
@@ -158,14 +168,17 @@ export default function KnowledgeWindow({
           <p className='text-sm text-muted'>불러오는 중…</p>
         ) : isError ? (
           <p className='text-sm text-muted'>발표 목록을 불러오지 못했어요.</p>
-        ) : semesters.length === 0 ? (
-          <p className='text-sm text-muted'>아직 발표 기록이 없어요.</p>
         ) : (
           <div className='flex flex-col gap-10'>
+            {isAdmin && <AddSemester />}
+            {semesters.length === 0 && (
+              <p className='text-sm text-muted'>아직 발표 기록이 없어요.</p>
+            )}
             {semesters.map((s) => (
               <SemesterSection
                 key={s.id}
                 semester={s}
+                isAdmin={isAdmin}
                 onOpen={setSelectedMaterialId}
               />
             ))}
