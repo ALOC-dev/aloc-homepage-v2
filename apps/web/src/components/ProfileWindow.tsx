@@ -15,11 +15,13 @@ import {
 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import {
+  useAuth,
   useAuthImage,
   useMember,
   useMembers,
   type MemberSummary,
 } from '../api'
+import ProfileEditForm from './ProfileEditForm'
 import TrafficLights from './TrafficLights'
 
 function GithubIcon({ className }: { className?: string }) {
@@ -53,35 +55,35 @@ const JOB_FIELDS: {
   label: string
   count: number
 }[] = [
-    {
-      id: 'developer',
-      icon: Code2,
-      color: 'bg-[#0A84FF]',
-      label: '개발자',
-      count: 0,
-    },
-    {
-      id: 'research',
-      icon: FlaskConical,
-      color: 'bg-[#BF5AF2]',
-      label: '연구실',
-      count: 0,
-    },
-    {
-      id: 'public',
-      icon: Landmark,
-      color: 'bg-[#FF9F0A]',
-      label: '공기업',
-      count: 0,
-    },
-    {
-      id: 'it-etc',
-      icon: Briefcase,
-      color: 'bg-[#34C759]',
-      label: 'IT외직군',
-      count: 0,
-    },
-  ]
+  {
+    id: 'developer',
+    icon: Code2,
+    color: 'bg-[#0A84FF]',
+    label: '개발자',
+    count: 0,
+  },
+  {
+    id: 'research',
+    icon: FlaskConical,
+    color: 'bg-[#BF5AF2]',
+    label: '연구실',
+    count: 0,
+  },
+  {
+    id: 'public',
+    icon: Landmark,
+    color: 'bg-[#FF9F0A]',
+    label: '공기업',
+    count: 0,
+  },
+  {
+    id: 'it-etc',
+    icon: Briefcase,
+    color: 'bg-[#34C759]',
+    label: 'IT외직군',
+    count: 0,
+  },
+]
 
 const ordinal = (n: number) =>
   n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`
@@ -106,6 +108,16 @@ export default function ProfileWindow({
   const [query, setQuery] = useState('')
   const currentId = selectedId ?? members[0]?.userId ?? null
   const { data: selected } = useMember(currentId ?? undefined)
+
+  // 내 프로필을 보고 있을 때만 편집 가능
+  const { user } = useAuth()
+  const isMe = selected !== undefined && selected.userId === user?.userId
+  const [editing, setEditing] = useState(false)
+
+  function selectMember(userId: number) {
+    setSelectedId(userId)
+    setEditing(false) // 다른 사람을 고르면 편집 모드 종료
+  }
   const generations = [...new Set(members.map((m) => m.generation ?? 0))].sort(
     (a, b) => b - a,
   )
@@ -118,7 +130,8 @@ export default function ProfileWindow({
     ? Number(selectedGroup.slice(4))
     : null
 
-  const isJobFieldSelected = selectedGroup !== null && selectedGeneration === null
+  const isJobFieldSelected =
+    selectedGroup !== null && selectedGeneration === null
 
   const scopedPeople =
     selectedGeneration !== null
@@ -133,20 +146,22 @@ export default function ProfileWindow({
       .includes(query.trim().toLowerCase()),
   )
 
-  const displayGroups: { label: string; people: MemberSummary[] }[] = generations
-    .map((g) => ({
-      label: `${g}기`,
-      people: filteredPeople.filter((p) => (p.generation ?? 0) === g),
-    }))
-    .filter((group) => group.people.length > 0)
+  const displayGroups: { label: string; people: MemberSummary[] }[] =
+    generations
+      .map((g) => ({
+        label: `${g}기`,
+        people: filteredPeople.filter((p) => (p.generation ?? 0) === g),
+      }))
+      .filter((group) => group.people.length > 0)
 
   return (
     <section
       aria-label='개인 프로필'
-      className={`flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_40px_80px_-24px_rgba(28,27,41,0.6)] transition-[height,max-width] duration-300 ease-out ${maximized
-        ? 'h-[min(900px,90vh)] max-w-[1400px]'
-        : 'h-[min(600px,80vh)] max-w-4xl'
-        }`}
+      className={`flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_40px_80px_-24px_rgba(28,27,41,0.6)] transition-[height,max-width] duration-300 ease-out ${
+        maximized
+          ? 'h-[min(900px,90vh)] max-w-[1400px]'
+          : 'h-[min(600px,80vh)] max-w-4xl'
+      }`}
     >
       <header className='flex items-center gap-3 border-b border-black/5 px-4 py-2.5'>
         <TrafficLights
@@ -166,8 +181,9 @@ export default function ProfileWindow({
 
         <div
           data-drag-handle
-          className={`min-w-0 flex-1 touch-none py-1 select-none ${maximized ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
-            }`}
+          className={`min-w-0 flex-1 touch-none py-1 select-none ${
+            maximized ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+          }`}
         >
           <p className='truncate font-display text-sm font-semibold text-ink'>
             개인 프로필
@@ -264,11 +280,12 @@ export default function ProfileWindow({
                         <li key={person.userId}>
                           <button
                             type='button'
-                            onClick={() => setSelectedId(person.userId)}
-                            className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] transition-colors ${isSelected
-                              ? 'bg-black/[0.06] text-ink'
-                              : 'text-ink hover:bg-black/5'
-                              }`}
+                            onClick={() => selectMember(person.userId)}
+                            className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] transition-colors ${
+                              isSelected
+                                ? 'bg-black/[0.06] text-ink'
+                                : 'text-ink hover:bg-black/5'
+                            }`}
                           >
                             <Avatar
                               member={person}
@@ -289,11 +306,21 @@ export default function ProfileWindow({
         )}
 
         <div className='flex-1 overflow-y-auto p-8'>
-          {selected ? (
+          {selected && editing && isMe ? (
+            <ProfileEditForm
+              key={selected.userId}
+              member={selected}
+              avatar={
+                <Avatar member={selected} className='h-24 w-24 text-4xl' />
+              }
+              onCancel={() => setEditing(false)}
+              onDone={() => setEditing(false)}
+            />
+          ) : selected ? (
             <div className='mx-auto flex max-w-xl flex-col gap-6'>
               <div className='flex items-center gap-5'>
                 <Avatar member={selected} className='h-24 w-24 text-4xl' />
-                <div className='flex flex-col gap-3'>
+                <div className='flex min-w-0 flex-1 flex-col gap-3'>
                   <div>
                     <h2 className='font-display text-2xl font-bold text-ink'>
                       {selected.name}
@@ -342,8 +369,17 @@ export default function ProfileWindow({
                       </span>
                     )}
                   </div>
-                 
                 </div>
+
+                {isMe && (
+                  <button
+                    type='button'
+                    onClick={() => setEditing(true)}
+                    className='shrink-0 self-start rounded-md bg-black/5 px-3 py-1 text-xs font-medium text-ink hover:bg-black/10'
+                  >
+                    편집
+                  </button>
+                )}
               </div>
 
               <div className='flex flex-col divide-y divide-black/5 border-t border-black/5'>
@@ -351,7 +387,7 @@ export default function ProfileWindow({
                   {selected.bio || '아직 소개가 없어요.'}
                 </InfoRow>
 
-                <InfoRow icon={FolderGit2} label='지난 프로젝트'>
+                <InfoRow icon={FolderGit2} label='참여 프로젝트'>
                   {selected.projects && selected.projects.length > 0 ? (
                     <div className='flex flex-wrap gap-1.5'>
                       {selected.projects.map((project) => (
@@ -418,8 +454,9 @@ function GroupRow({
       <button
         type='button'
         onClick={onClick}
-        className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] transition-colors ${active ? 'bg-black/[0.06] text-ink' : 'text-ink hover:bg-black/5'
-          }`}
+        className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] transition-colors ${
+          active ? 'bg-black/[0.06] text-ink' : 'text-ink hover:bg-black/5'
+        }`}
       >
         <span
           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${item.color}`}
