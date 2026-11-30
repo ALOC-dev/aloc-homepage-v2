@@ -48,9 +48,15 @@ function SemesterSection({
             onClick={() => onOpen(m.id)}
           >
             <SlideThumbnail title={m.title} />
-            <p className='line-clamp-2 text-sm font-medium text-ink group-hover:text-[#0A84FF]'>
-              {m.title}
-            </p>
+            <div>
+              <p className='line-clamp-2 text-sm font-medium text-ink group-hover:text-[#0A84FF]'>
+                {m.title}
+              </p>
+              {/* 발표를 올린 사람. 외부 발표자는 관리자가 제목에 이름을 넣는다 (팀 규칙) */}
+              <p className='mt-0.5 truncate text-xs text-muted'>
+                {m.createdBy.name}
+              </p>
+            </div>
           </button>
         ))}
       </div>
