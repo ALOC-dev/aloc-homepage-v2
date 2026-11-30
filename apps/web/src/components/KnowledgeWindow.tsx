@@ -1,7 +1,8 @@
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useMaterials, useSemesters, type Semester } from '../api'
 import MaterialDetailView from './MaterialDetailView'
+import MaterialUploadForm from './MaterialUploadForm'
 import TrafficLights from './TrafficLights'
 
 function SlideThumbnail({ title }: { title: string }) {
@@ -80,6 +81,8 @@ export default function KnowledgeWindow({
   const [selectedMaterialId, setSelectedMaterialId] = useState<number | null>(
     null,
   )
+  // 발표 올리기 화면 (프로필 편집처럼 목록 자리에 보여준다)
+  const [uploading, setUploading] = useState(false)
 
   return (
     <section
@@ -97,7 +100,8 @@ export default function KnowledgeWindow({
             onMinimize={onMinimize}
             onToggleMaximize={onToggleMaximize}
           />
-          {selectedMaterialId !== null && (
+          {/* 올리기 화면에서는 '취소' 버튼으로 나간다 (저장 중에 나가지 않도록) */}
+          {selectedMaterialId !== null && !uploading && (
             <button
               type='button'
               onClick={() => setSelectedMaterialId(null)}
@@ -118,10 +122,30 @@ export default function KnowledgeWindow({
             지식공유회
           </h1>
         </div>
+        {!uploading && (
+          <div className='absolute top-1/2 right-5 -translate-y-1/2'>
+            <button
+              type='button'
+              onClick={() => setUploading(true)}
+              className='flex items-center gap-1 rounded-md bg-black/5 px-2.5 py-1 text-xs font-medium text-ink hover:bg-black/10'
+            >
+              <Plus className='h-3.5 w-3.5' strokeWidth={2.25} />
+              발표 올리기
+            </button>
+          </div>
+        )}
       </header>
 
       <div className='flex-1 overflow-y-auto px-10 py-8'>
-        {selectedMaterialId !== null ? (
+        {uploading ? (
+          <MaterialUploadForm
+            onCancel={() => setUploading(false)}
+            onCreated={(materialId) => {
+              setUploading(false)
+              setSelectedMaterialId(materialId) // 올린 발표의 상세 화면으로 이동
+            }}
+          />
+        ) : selectedMaterialId !== null ? (
           <MaterialDetailView materialId={selectedMaterialId} />
         ) : isPending ? (
           <p className='text-sm text-muted'>불러오는 중…</p>
