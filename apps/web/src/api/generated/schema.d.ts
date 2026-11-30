@@ -2154,7 +2154,7 @@ export interface paths {
     }
     /**
      * 멤버 상세
-     * @description 공개. 이메일은 별도 필드 없이 본인이 bio에 적을 때만 노출됩니다.
+     * @description 공개. 이메일은 별도 필드 없이 본인이 bio에 적을 때만 노출됩니다. github/discord 링크, 대회 이력, 참여 프로젝트 포함.
      */
     get: {
       parameters: {
@@ -2196,7 +2196,7 @@ export interface paths {
     head?: never
     /**
      * 다른 멤버 정보 수정 (관리자)
-     * @description 보낸 필드만 수정. fieldIds를 보내면 분야를 그 목록으로 교체.
+     * @description 보낸 필드만 수정. fieldIds를 보내면 분야를 그 목록으로 교체. bio·githubUrl·discordUrl·competitions 규칙은 PATCH /members/me 와 같음.
      */
     patch: {
       parameters: {
@@ -2213,6 +2213,11 @@ export interface paths {
             name?: string
             generation?: number | null
             bio?: string
+            /** Format: uri */
+            githubUrl?: string | null
+            /** Format: uri */
+            discordUrl?: string | null
+            competitions?: string[]
             fieldIds?: number[]
           }
         }
@@ -2283,8 +2288,8 @@ export interface paths {
     options?: never
     head?: never
     /**
-     * 내 소개 수정
-     * @description bio 최대 500자, 줄바꿈 허용. 빈 문자열이면 자기소개 없음.
+     * 내 프로필 수정
+     * @description 보낸 필드만 수정. bio 최대 500자, 줄바꿈 허용(빈 문자열이면 자기소개 없음). githubUrl은 github.com 주소만, discordUrl은 http(s) 주소. 링크에 빈 문자열이나 null을 보내면 삭제. competitions는 보낸 배열로 통째로 교체(최대 30개, 각 200자 이하).
      */
     patch: {
       parameters: {
@@ -2296,7 +2301,12 @@ export interface paths {
       requestBody?: {
         content: {
           'application/json': {
-            bio: string
+            bio?: string
+            /** Format: uri */
+            githubUrl?: string | null
+            /** Format: uri */
+            discordUrl?: string | null
+            competitions?: string[]
           }
         }
       }
@@ -2919,7 +2929,7 @@ export interface paths {
     put?: never
     post?: never
     /**
-     * 자료 삭제
+     * 자료 삭제 (관리자)
      * @description 첨부 파일·링크도 함께 삭제됩니다.
      */
     delete: {
@@ -2971,7 +2981,7 @@ export interface paths {
     }
     options?: never
     head?: never
-    /** 자료 수정 */
+    /** 자료 수정 (관리자) */
     patch: {
       parameters: {
         query?: never
@@ -3568,6 +3578,24 @@ export interface components {
        *     연락: aloc@example.com
        */
       bio: string
+      /** @example https://github.com/ALOC-dev */
+      githubUrl: string | null
+      /** @example https://discord.com/users/123456789012345678 */
+      discordUrl: string | null
+      /**
+       * @description 대회·수상 이력 (등록 순서 유지)
+       * @example [
+       *       "ICPC 서울 리저널 2026 본선"
+       *     ]
+       */
+      competitions: string[]
+      /** @description 참여 프로젝트 (최근 참여순) */
+      projects: {
+        id: number
+        title: string
+        /** @enum {string} */
+        status: 'ongoing' | 'ended'
+      }[]
     }
     ProjectSummary: {
       id: number

@@ -2,13 +2,13 @@ import {
   Briefcase,
   Code2,
   FlaskConical,
-  // FolderGit2, // TODO(BE): projects 필드 생기면 주석 해제
+  FolderGit2,
   Info,
   Landmark,
   PanelLeft,
   Plus,
   Search,
-  // Trophy, // TODO(BE): competitions 필드 생기면 주석 해제
+  Trophy,
   Users,
   Waves,
   type LucideIcon,
@@ -22,7 +22,6 @@ import {
 } from '../api'
 import TrafficLights from './TrafficLights'
 
-/* TODO(BE): githubUrl, discordUrl 필드 생기면 주석 해제
 function GithubIcon({ className }: { className?: string }) {
   return (
     <svg viewBox='0 0 24 24' className={className} fill='currentColor'>
@@ -38,7 +37,6 @@ function DiscordIcon({ className }: { className?: string }) {
     </svg>
   )
 }
-*/
 
 const AVATAR_COLORS = [
   'bg-[#0A84FF]',
@@ -305,7 +303,6 @@ export default function ProfileWindow({
                     </p>
                   </div>
 
-                  {/* TODO(BE): 서버 MemberDetail에 githubUrl, discordUrl 필드가 생기면 주석 해제
                   <div className='flex items-center gap-3'>
                     {selected.githubUrl ? (
                       <a
@@ -345,7 +342,7 @@ export default function ProfileWindow({
                       </span>
                     )}
                   </div>
-                  */}
+                 
                 </div>
               </div>
 
@@ -354,16 +351,15 @@ export default function ProfileWindow({
                   {selected.bio || '아직 소개가 없어요.'}
                 </InfoRow>
 
-                {/* TODO(BE): 서버 MemberDetail에 projects, competitions 필드가 생기면 주석 해제
                 <InfoRow icon={FolderGit2} label='지난 프로젝트'>
                   {selected.projects && selected.projects.length > 0 ? (
                     <div className='flex flex-wrap gap-1.5'>
                       {selected.projects.map((project) => (
                         <span
-                          key={project}
+                          key={project.id}
                           className='rounded-full bg-[#0A84FF]/10 px-2.5 py-1 text-xs font-medium text-[#0A84FF]'
                         >
-                          {project}
+                          {project.title}
                         </span>
                       ))}
                     </div>
@@ -388,7 +384,6 @@ export default function ProfileWindow({
                     '참가한 대회가 아직 없어요.'
                   )}
                 </InfoRow>
-                */}
               </div>
             </div>
           ) : (
