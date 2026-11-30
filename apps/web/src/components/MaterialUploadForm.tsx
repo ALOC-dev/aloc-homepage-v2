@@ -7,46 +7,18 @@ import {
   useSemesters,
   useUploadMaterialFiles,
 } from '../api'
-
-/** 서버 규칙과 같게 맞춘다 (materials.router.ts, upload.ts의 attachment) */
-const TITLE_MAX = 200
-const CONTENT_MAX = 20000
-const FILE_MAX_COUNT = 10
-const LINK_TITLE_MAX = 200
-const ALLOWED_EXTENSIONS = [
-  '.pdf',
-  '.ppt',
-  '.pptx',
-  '.doc',
-  '.docx',
-  '.xls',
-  '.xlsx',
-  '.hwp',
-  '.hwpx',
-  '.txt',
-  '.md',
-  '.zip',
-  '.jpg',
-  '.jpeg',
-  '.png',
-  '.webp',
-]
+import {
+  ALLOWED_EXTENSIONS,
+  checkFiles,
+  CONTENT_MAX,
+  FILE_MAX_COUNT,
+  isHttpUrl,
+  LINK_TITLE_MAX,
+  LINK_URL_ERROR,
+  TITLE_MAX,
+} from './materialRules'
 
 type LinkDraft = { url: string; title: string }
-
-function isHttpUrl(value: string) {
-  try {
-    const { protocol } = new URL(value)
-    return protocol === 'http:' || protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
-function extensionOf(name: string) {
-  const dot = name.lastIndexOf('.')
-  return dot >= 0 ? name.slice(dot).toLowerCase() : ''
-}
 
 /**
  * 발표 올리기 화면. 지식공유회 창 안에서 목록 대신 보여준다 (프로필 편집과 같은 방식).
@@ -83,15 +55,9 @@ export default function MaterialUploadForm({
   function handlePickFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const picked = Array.from(e.target.files ?? [])
     e.target.value = '' // 같은 파일을 다시 골라도 동작하도록
-    const invalid = picked.find(
-      (f) => !ALLOWED_EXTENSIONS.includes(extensionOf(f.name)),
-    )
+    const invalid = checkFiles(picked, files.length)
     if (invalid) {
-      setError(`'${invalid.name}'은(는) 올릴 수 없는 파일 형식이에요.`)
-      return
-    }
-    if (files.length + picked.length > FILE_MAX_COUNT) {
-      setError(`파일은 최대 ${FILE_MAX_COUNT}개까지 올릴 수 있어요.`)
+      setError(invalid)
       return
     }
     setError('')
@@ -102,7 +68,7 @@ export default function MaterialUploadForm({
     const url = linkUrl.trim()
     if (!url) return
     if (!isHttpUrl(url)) {
-      setError('링크는 https://로 시작하는 주소로 입력해 주세요.')
+      setError(LINK_URL_ERROR)
       return
     }
     setError('')
@@ -126,7 +92,7 @@ export default function MaterialUploadForm({
     // 링크 칸에 적어만 두고 '추가'를 안 눌렀으면 같이 올린다
     const pendingUrl = linkUrl.trim()
     if (pendingUrl && !isHttpUrl(pendingUrl)) {
-      setError('링크는 https://로 시작하는 주소로 입력해 주세요.')
+      setError(LINK_URL_ERROR)
       return
     }
     const allLinks = pendingUrl
