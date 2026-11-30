@@ -1,11 +1,33 @@
 import { X } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
-import type { MemberDetail } from '../api'
+import { isApiError, useUpdateMyProfile, type MemberDetail } from '../api'
 
 /** 서버 규칙과 같게 맞춘다 (PATCH /members/me 문서) */
 const BIO_MAX = 500
 const COMPETITION_MAX_COUNT = 30
 const COMPETITION_MAX_LENGTH = 200
+
+/** http(s) 주소면 URL 객체, 아니면 null */
+function parseHttpUrl(value: string) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url : null
+  } catch {
+    return null
+  }
+}
+
+/** 입력값 검사. 문제가 없으면 null (빈 링크는 '삭제'라서 통과) */
+function validate(githubUrl: string, discordUrl: string) {
+  if (githubUrl) {
+    const url = parseHttpUrl(githubUrl)
+    if (!url || !['github.com', 'www.github.com'].includes(url.hostname))
+      return '깃허브는 https://github.com/아이디 형식으로 입력해 주세요.'
+  }
+  if (discordUrl && !parseHttpUrl(discordUrl))
+    return '디스코드는 https://로 시작하는 주소로 입력해 주세요.'
+  return null
+}
 
 /**
  * 내 프로필 편집 화면 (맥 연락처 앱의 편집 방식).
@@ -28,7 +50,10 @@ export default function ProfileEditForm({
   const [discordUrl, setDiscordUrl] = useState(member.discordUrl ?? '')
   const [competitions, setCompetitions] = useState(member.competitions)
   const [newCompetition, setNewCompetition] = useState('')
+  const [error, setError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const updateProfile = useUpdateMyProfile()
+  const saving = updateProfile.isPending
 
   function addCompetition() {
     const title = newCompetition.trim()
@@ -41,10 +66,41 @@ export default function ProfileEditForm({
     setCompetitions((list) => list.filter((_, i) => i !== index))
   }
 
-  // TODO: 다음 단계에서 입력값 검사 + 저장(PATCH /members/me) 연결
-  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    onDone()
+    if (saving) return
+
+    const github = githubUrl.trim()
+    const discord = discordUrl.trim()
+    const invalid = validate(github, discord)
+    if (invalid) {
+      setError(invalid)
+      return
+    }
+
+    // 대회 입력칸에 적어만 두고 '추가'를 안 눌렀으면 같이 저장한다
+    const pending = newCompetition.trim()
+    const allCompetitions =
+      pending && competitions.length < COMPETITION_MAX_COUNT
+        ? [...competitions, pending]
+        : competitions
+
+    setError('')
+    try {
+      await updateProfile.mutateAsync({
+        bio,
+        // 빈 칸이면 null을 보내서 링크 삭제
+        githubUrl: github || null,
+        discordUrl: discord || null,
+        competitions: allCompetitions,
+      })
+      onDone() // 저장 후 목록·상세·내 정보가 새로 불러와진다
+    } catch (err) {
+      if (!isApiError(err)) setError('알 수 없는 오류가 발생했어요.')
+      else if (err.code === 'NETWORK_ERROR')
+        setError('서버에 연결할 수 없어요.')
+      else setError(err.message) // 서버 메시지는 한글로 온다
+    }
   }
 
   return (
@@ -85,18 +141,29 @@ export default function ProfileEditForm({
           <button
             type='button'
             onClick={onCancel}
-            className='rounded-md bg-black/5 px-3 py-1 text-xs font-medium text-ink hover:bg-black/10'
+            disabled={saving}
+            className='rounded-md bg-black/5 px-3 py-1 text-xs font-medium text-ink hover:bg-black/10 disabled:opacity-50'
           >
             취소
           </button>
           <button
             type='submit'
-            className='rounded-md bg-[#0A84FF] px-3 py-1 text-xs font-medium text-white hover:bg-[#0A84FF]/90'
+            disabled={saving}
+            className='rounded-md bg-[#0A84FF] px-3 py-1 text-xs font-medium text-white hover:bg-[#0A84FF]/90 disabled:opacity-50'
           >
-            완료
+            {saving ? '저장 중…' : '완료'}
           </button>
         </div>
       </div>
+
+      {error && (
+        <p
+          role='alert'
+          className='-mt-2 rounded-md bg-[#FF3B30]/10 px-3 py-2 text-sm text-[#FF3B30]'
+        >
+          {error}
+        </p>
+      )}
 
       {/* 입력칸 (왼쪽 라벨, 오른쪽 입력) */}
       <div className='flex flex-col divide-y divide-black/5 border-t border-black/5'>
