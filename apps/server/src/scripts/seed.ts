@@ -1,5 +1,5 @@
 /**
- * 초기 데이터 시드: 분야, 아카이브 카테고리, 첫 관리자 계정
+ * 초기 데이터 시드: 분야, 첫 관리자 계정
  *   pnpm --filter server db:seed
  * 관리자 계정은 .env 의 SEED_ADMIN_* 값이 있을 때만 만든다. 여러 번 실행해도 안전(upsert).
  */
@@ -18,22 +18,12 @@ const FIELDS = [
   '알고리즘',
   '디자인',
 ]
-const ARCHIVE_CATEGORIES = ['스터디', '세미나', '대회', '기타']
 
 const main = async () => {
   for (const name of FIELDS) {
     await prisma.field.upsert({ where: { name }, update: {}, create: { name } })
   }
-  for (const name of ARCHIVE_CATEGORIES) {
-    await prisma.archiveCategory.upsert({
-      where: { name },
-      update: {},
-      create: { name },
-    })
-  }
-  console.log(
-    `분야 ${FIELDS.length}개, 카테고리 ${ARCHIVE_CATEGORIES.length}개 준비 완료`,
-  )
+  console.log(`분야 ${FIELDS.length}개 준비 완료`)
 
   const { SEED_ADMIN_LOGIN_ID, SEED_ADMIN_PASSWORD, SEED_ADMIN_NAME } =
     process.env

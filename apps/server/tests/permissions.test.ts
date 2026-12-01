@@ -32,9 +32,6 @@ describe('권한', () => {
     await createUser({ loginId: 'owner' })
     await createUser({ loginId: 'other' })
     await createUser({ loginId: 'admin', role: 'ADMIN' })
-    const category = await prisma.archiveCategory.create({
-      data: { name: '스터디' },
-    })
     const owner = await login('owner')
     const other = await login('other')
     const admin = await login('admin')
@@ -42,7 +39,7 @@ describe('권한', () => {
     const createdRes = await api()
       .post('/archives')
       .set(bearer(owner.accessToken))
-      .send({ categoryId: category.id, title: '자료', content: '내용' })
+      .send({ title: '자료', content: '내용' })
     expect(createdRes.status).toBe(201)
     const id = createdRes.body.data.id
 
