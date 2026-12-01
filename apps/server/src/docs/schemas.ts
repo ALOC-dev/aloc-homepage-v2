@@ -86,12 +86,10 @@ export const MemberDetail = registry.register(
       .string()
       .nullable()
       .openapi({ example: 'https://discord.com/users/123456789012345678' }),
-    competitions: z
-      .array(z.string())
-      .openapi({
-        description: '대회·수상 이력 (등록 순서 유지)',
-        example: ['ICPC 서울 리저널 2026 본선'],
-      }),
+    competitions: z.array(z.string()).openapi({
+      description: '대회·수상 이력 (등록 순서 유지)',
+      example: ['ICPC 서울 리저널 2026 본선'],
+    }),
     projects: z
       .array(
         z.object({
@@ -160,9 +158,10 @@ export const ArchiveSummary = registry.register(
   'ArchiveSummary',
   z.object({
     id: z.number().int(),
-    category: IdName,
     title: z.string(),
     createdBy: UserRef,
+    files: z.array(FileDto),
+    links: z.array(LinkDto),
     fileCount: z.number().int(),
     linkCount: z.number().int(),
     createdAt: dateTime(),
@@ -173,7 +172,6 @@ export const ArchiveDetail = registry.register(
   'ArchiveDetail',
   z.object({
     id: z.number().int(),
-    category: IdName,
     title: z.string(),
     content: z.string(),
     createdBy: UserRef,

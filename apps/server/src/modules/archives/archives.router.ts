@@ -27,17 +27,23 @@ export const archivesRouter = Router()
 archivesRouter.use('/archives', requireAuth) // 아카이브는 전부 로그인 필요
 
 export const listQuery = paginationQuery.extend({
-  categoryId: id.optional(),
+  /** 올린 사람(멤버) id. 아카이브 화면의 "2기_배은주" 폴더 = 이 사람이 올린 자료 */
+  userId: id.optional(),
   q: z.string().trim().max(100).optional(),
 })
 
+/** 모든 필드 선택. 제목을 안 보내면 빈 문자열 */
 export const createBody = z.object({
-  categoryId: id,
-  title: z.string().trim().min(1).max(200),
+  title: z.string().trim().max(200).default(''),
   content: z.string().max(20000).default(''),
 })
 
-export const updateBody = createBody.partial()
+export const updateBody = z
+  .object({
+    title: z.string().trim().max(200),
+    content: z.string().max(20000),
+  })
+  .partial()
 
 const author = { select: { id: true, name: true } } as const
 
@@ -45,7 +51,6 @@ const getArchive = async (archiveId: number) => {
   const a = await prisma.archive.findUnique({
     where: { id: archiveId },
     include: {
-      category: true,
       createdBy: author,
       files: { select: fileSelect, orderBy: { id: 'asc' } },
       links: { select: linkSelect, orderBy: { id: 'asc' } },
@@ -54,7 +59,6 @@ const getArchive = async (archiveId: number) => {
   if (!a) throw notFound('자료')
   return {
     id: a.id,
-    category: a.category,
     title: a.title,
     content: a.content,
     createdBy: { userId: a.createdBy.id, name: a.createdBy.name },
@@ -72,13 +76,14 @@ const findArchive = async (archiveId: number) => {
   return a
 }
 
-// GET /archives — 자료 목록. ?categoryId=&q=&page=&size=
+// GET /archives — 자료 목록. ?userId=&q=&page=&size=
+// 사람 폴더를 눌렀을 때 한 번에 그릴 수 있도록 각 자료의 파일·링크도 함께 내려줌
 archivesRouter.get(
   '/archives',
   asyncHandler(async (req, res) => {
-    const { categoryId, q, ...page } = parse(listQuery, req.query)
+    const { userId, q, ...page } = parse(listQuery, req.query)
     const where = {
-      categoryId,
+      createdById: userId,
       ...(q && {
         title: { contains: q } /* MySQL 기본 collation은 대소문자 무시 */,
       }),
@@ -87,9 +92,9 @@ archivesRouter.get(
       prisma.archive.findMany({
         where,
         include: {
-          category: true,
           createdBy: author,
-          _count: { select: { files: true, links: true } },
+          files: { select: fileSelect, orderBy: { id: 'asc' } },
+          links: { select: linkSelect, orderBy: { id: 'asc' } },
         },
         orderBy: { id: 'desc' },
         ...toSkipTake(page),
@@ -100,23 +105,16 @@ archivesRouter.get(
       res,
       rows.map((a) => ({
         id: a.id,
-        category: a.category,
         title: a.title,
         createdBy: { userId: a.createdBy.id, name: a.createdBy.name },
-        fileCount: a._count.files,
-        linkCount: a._count.links,
+        files: a.files.map(toFileDto),
+        links: a.links.map(toLinkDto),
+        fileCount: a.files.length,
+        linkCount: a.links.length,
         createdAt: a.createdAt,
       })),
       { ...page, total },
     )
-  }),
-)
-
-// GET /archives/categories — 카테고리 목록 (⚠️ /archives/:archiveId 보다 먼저)
-archivesRouter.get(
-  '/archives/categories',
-  asyncHandler(async (_req, res) => {
-    ok(res, await prisma.archiveCategory.findMany({ orderBy: { id: 'asc' } }))
   }),
 )
 

@@ -201,19 +201,22 @@ for (const m of members) {
 | ⚠️ 즐겨찾기 / 최근 저장 / 이전·현재 알록 사진 | **없음** (`takenAt` 날짜로 "최근"·"이전" 정도는 구분 가능) |                                         |
 | 사진 올리기·지우기                            |                                                            | `useUploadPhotos()`, `useDeletePhoto()` |
 
-### 아카이브 — [`ArchiveWindow.tsx`](../components/ArchiveWindow.tsx) ⚠️
+### 아카이브 — [`ArchiveWindow.tsx`](../components/ArchiveWindow.tsx)
 
 - **디자인:** 사람별 폴더 (`1기_이종우`)
-- **서버:** 카테고리별 게시글 (스터디/세미나/대회/기타). 글마다 작성자(`createdBy`), 첨부 파일, 링크가 있음
+- **서버:** 카테고리 없음. 자료마다 올린 사람(`createdBy`), 첨부 파일, 링크가 있음
 
-구조가 달라서 어떻게 맞출지 정해야 합니다. 서버 그대로 쓰면 `useArchiveCategories()`(사이드바) + `useArchives({ categoryId })`(목록) + `useArchive(id)`(상세)입니다.
+| 디자인                  | 훅                                                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| 사람 폴더 목록          | `useMembers()` (폴더 이름 = `{generation}기_{name}`)                                                      |
+| 폴더 열기 (안의 파일들) | `useArchives({ userId })`. 각 자료의 `files`, `links`가 같이 오므로 이 요청 하나면 됨                     |
+| 파일 올리기             | `useCreateArchive()` 로 빈 자료(`{}`)를 만든 뒤 `useAttachToArchive()`. 본인이 올린 것만 본인 폴더에 보임 |
 
 ### 지식공유회 — [`KnowledgeWindow.tsx`](../components/KnowledgeWindow.tsx) ⚠️
 
 - **디자인:** 기수별 발표 목록 + 발표 자료
-- **서버:** 바로 맞는 기능이 없음. 후보는 아래 둘입니다.
+- **서버:** 바로 맞는 기능이 없음. 후보는 아래와 같습니다.
   - 학기 자료: `useSemesters()` + `useMaterials(semesterId)`. 학기를 기수처럼 사용
-  - 자료실 "세미나" 카테고리: `useArchives({ categoryId })`
 
 ### 캘린더 · 공지 · 메뉴바
 
@@ -260,16 +263,16 @@ for (const m of members) {
 
 ## 6. 훅 목록
 
-| 기능      | 조회                                                                                   | 변경                                                                                                                                                                                                   |
-| --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 인증      | `useAuth()`                                                                            | `login`, `logout`, `changePassword`, `withdraw` (`useAuth` 안에 있음)                                                                                                                                  |
-| 홈        | `useHome`                                                                              |                                                                                                                                                                                                        |
-| 멤버      | `useMembers({ fieldId?, generation? })`, `useMember`, `useMemberFields`                | `useUpdateMyProfile`, `useUploadMyPhoto`, `useDeleteMyPhoto`, `useAdminUpdateMember`(관리자)                                                                                                           |
-| 프로젝트  | `useProjects(status?)`, `useProject`                                                   | `useCreateProject`, `useUpdateProject`, `useDeleteProject`, `useAddProjectMember`, `useRemoveProjectMember`, `useAddRepository`, `useUpdateRepository`, `useDeleteRepository`, `useUploadPresentation` |
-| 자료실    | `useArchives({ categoryId?, q?, page?, size? })`, `useArchive`, `useArchiveCategories` | `useCreateArchive`, `useUpdateArchive`, `useDeleteArchive`, `useAttachToArchive`                                                                                                                       |
-| 학기 자료 | `useSemesters`, `useMaterials(semesterId)`, `useMaterial`                              | `useCreateMaterial`, `useUpdateMaterial`, `useDeleteMaterial`, `useAddMaterialLink`, `useUploadMaterialFiles` / 학기(관리자): `useCreateSemester`, `useUpdateSemester`, `useDeleteSemester`            |
-| 앨범      | `useAlbums({ page?, size? })`, `useAlbum`                                              | `useCreateAlbum`, `useUpdateAlbum`, `useDeleteAlbum`, `useUploadPhotos`, `useDeletePhoto`                                                                                                              |
-| 파일      | `useAuthImage(url)`, `downloadFile(file)`, `fetchFileBlob(url)`                        | `useDeleteFile`(발표자료 삭제도 이걸로), `useDeleteLink`                                                                                                                                               |
-| 관리자    |                                                                                        | `useChangeRole`                                                                                                                                                                                        |
+| 기능      | 조회                                                                    | 변경                                                                                                                                                                                                   |
+| --------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 인증      | `useAuth()`                                                             | `login`, `logout`, `changePassword`, `withdraw` (`useAuth` 안에 있음)                                                                                                                                  |
+| 홈        | `useHome`                                                               |                                                                                                                                                                                                        |
+| 멤버      | `useMembers({ fieldId?, generation? })`, `useMember`, `useMemberFields` | `useUpdateMyProfile`, `useUploadMyPhoto`, `useDeleteMyPhoto`, `useAdminUpdateMember`(관리자)                                                                                                           |
+| 프로젝트  | `useProjects(status?)`, `useProject`                                    | `useCreateProject`, `useUpdateProject`, `useDeleteProject`, `useAddProjectMember`, `useRemoveProjectMember`, `useAddRepository`, `useUpdateRepository`, `useDeleteRepository`, `useUploadPresentation` |
+| 자료실    | `useArchives({ userId?, q?, page?, size? })`, `useArchive`              | `useCreateArchive`, `useUpdateArchive`, `useDeleteArchive`, `useAttachToArchive`                                                                                                                       |
+| 학기 자료 | `useSemesters`, `useMaterials(semesterId)`, `useMaterial`               | `useCreateMaterial`, `useUpdateMaterial`, `useDeleteMaterial`, `useAddMaterialLink`, `useUploadMaterialFiles` / 학기(관리자): `useCreateSemester`, `useUpdateSemester`, `useDeleteSemester`            |
+| 앨범      | `useAlbums({ page?, size? })`, `useAlbum`                               | `useCreateAlbum`, `useUpdateAlbum`, `useDeleteAlbum`, `useUploadPhotos`, `useDeletePhoto`                                                                                                              |
+| 파일      | `useAuthImage(url)`, `downloadFile(file)`, `fetchFileBlob(url)`         | `useDeleteFile`(발표자료 삭제도 이걸로), `useDeleteLink`                                                                                                                                               |
+| 관리자    |                                                                         | `useChangeRole`                                                                                                                                                                                        |
 
 권한: 홈·멤버·프로젝트·학기 **조회**는 비로그인도 가능하고, 나머지는 로그인이 필요합니다. 데이터를 바꾸는 기능은 로그인한 멤버 누구나 쓸 수 있습니다(작성자 확인 없음, 팀 결정). "(관리자)" 표시만 관리자 전용입니다.
