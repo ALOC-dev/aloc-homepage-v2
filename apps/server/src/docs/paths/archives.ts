@@ -15,12 +15,7 @@ import {
   paged,
   registry,
 } from '../registry.js'
-import {
-  ArchiveDetail,
-  ArchiveSummary,
-  Attachments,
-  IdName,
-} from '../schemas.js'
+import { ArchiveDetail, ArchiveSummary, Attachments } from '../schemas.js'
 
 const tags = ['아카이브']
 const archive = idParams('archiveId')
@@ -31,19 +26,13 @@ registry.registerPath({
   path: '/archives',
   tags,
   summary: '자료 목록',
-  description: 'q는 제목 검색.',
+  description: [
+    'userId: 그 멤버가 올린 자료만 (아카이브의 "2기_배은주" 폴더). q: 제목 검색.',
+    '각 자료의 files, links가 함께 오므로 폴더를 열 때 이 요청 한 번이면 됩니다.',
+  ].join('\n'),
   security: auth,
   request: { query: listQuery },
   responses: { 200: paged(ArchiveSummary), 400: errors[400], ...common },
-})
-
-registry.registerPath({
-  method: 'get',
-  path: '/archives/categories',
-  tags,
-  summary: '카테고리 목록',
-  security: auth,
-  responses: { 200: ok(z.array(IdName)), ...common },
 })
 
 registry.registerPath({
@@ -61,11 +50,13 @@ registry.registerPath({
   path: '/archives',
   tags,
   summary: '자료 등록',
+  description:
+    '모든 필드 선택. title을 안 보내면 빈 문자열. 빈 body {} 로 만든 뒤 POST /archives/{archiveId}/files 로 파일을 올려도 됩니다.',
   security: auth,
   request: {
     body: json(
       createBody.openapi({
-        example: { categoryId: 1, title: '알고리즘 스터디 1주차', content: '' },
+        example: { title: '이력서·포트폴리오', content: '' },
       }),
     ),
   },

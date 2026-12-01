@@ -14,7 +14,6 @@ export type UserRef = Schemas['UserRef']
 export type IdName = Schemas['IdName']
 export type Field = IdName
 export type Semester = IdName
-export type ArchiveCategory = IdName
 
 export type FileInfo = Schemas['File']
 export type LinkInfo = Schemas['Link']

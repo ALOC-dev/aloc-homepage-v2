@@ -17,7 +17,6 @@ import { uploadConfig, type UploadOptions } from './upload'
 export type ArchiveListQuery = QueryParams<'/archives'>
 export type CreateArchiveBody = JsonBody<'/archives', 'post'>
 export type UpdateArchiveBody = JsonBody<'/archives/{archiveId}', 'patch'>
-export type ArchiveCategoryList = ResData<'/archives/categories', 'get'>
 export type AttachResult = ResData<'/archives/{archiveId}/files', 'post'>
 
 /** 첨부: 파일 여러 개(최대 10) 그리고/또는 링크 1개 */
@@ -33,7 +32,6 @@ export const archivesApi = {
   /** 페이지네이션: { data, meta: { page, size, total } } */
   list: (query?: ArchiveListQuery) =>
     api.getPage<ArchiveSummary>('/archives', { params: query }),
-  categories: () => api.get<ArchiveCategoryList>('/archives/categories'),
   detail: (archiveId: number) =>
     api.get<ArchiveDetail>(`/archives/${archiveId}`),
   create: (body: CreateArchiveBody) =>
@@ -64,7 +62,6 @@ export const archiveKeys = {
   all: ['archives'] as const,
   list: (query?: ArchiveListQuery) =>
     [...archiveKeys.all, 'list', query ?? {}] as const,
-  categories: () => [...archiveKeys.all, 'categories'] as const,
   detail: (archiveId: number) =>
     [...archiveKeys.all, 'detail', archiveId] as const,
 }
@@ -72,7 +69,7 @@ export const archiveKeys = {
 // ───────────── 조회 훅 ─────────────
 
 /**
- * 자료 목록. { categoryId, q(제목 검색), page, size(최대 100) }
+ * 자료 목록. { userId(그 사람 폴더), q(제목 검색), page, size(최대 100) }
  * 페이지를 바꾸는 동안 이전 페이지를 계속 보여준다 (깜빡임 방지).
  */
 export const useArchives = (query?: ArchiveListQuery) =>
@@ -80,13 +77,6 @@ export const useArchives = (query?: ArchiveListQuery) =>
     queryKey: archiveKeys.list(query),
     queryFn: () => archivesApi.list(query),
     placeholderData: keepPreviousData,
-  })
-
-export const useArchiveCategories = () =>
-  useQuery({
-    queryKey: archiveKeys.categories(),
-    queryFn: archivesApi.categories,
-    staleTime: 60 * 60_000,
   })
 
 export const useArchive = (archiveId: number | undefined) =>

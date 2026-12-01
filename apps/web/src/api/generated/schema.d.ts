@@ -1111,14 +1111,15 @@ export interface paths {
     }
     /**
      * 자료 목록
-     * @description q는 제목 검색.
+     * @description userId: 그 멤버가 올린 자료만 (아카이브의 "2기_배은주" 폴더). q: 제목 검색.
+     *     각 자료의 files, links가 함께 오므로 폴더를 열 때 이 요청 한 번이면 됩니다.
      */
     get: {
       parameters: {
         query?: {
           page?: number
           size?: number
-          categoryId?: number
+          userId?: number
           q?: string
         }
         header?: never
@@ -1173,7 +1174,10 @@ export interface paths {
       }
     }
     put?: never
-    /** 자료 등록 */
+    /**
+     * 자료 등록
+     * @description 모든 필드 선택. title을 안 보내면 빈 문자열. 빈 body {} 로 만든 뒤 POST /archives/{archiveId}/files 로 파일을 올려도 됩니다.
+     */
     post: {
       parameters: {
         query?: never
@@ -1184,8 +1188,8 @@ export interface paths {
       requestBody?: {
         content: {
           'application/json': {
-            categoryId: number
-            title: string
+            /** @default  */
+            title?: string
             /** @default  */
             content?: string
           }
@@ -1232,62 +1236,6 @@ export interface paths {
         }
       }
     }
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/archives/categories': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 카테고리 목록 */
-    get: {
-      parameters: {
-        query?: never
-        header?: never
-        path?: never
-        cookie?: never
-      }
-      requestBody?: never
-      responses: {
-        /** @description 성공 */
-        200: {
-          headers: {
-            [name: string]: unknown
-          }
-          content: {
-            'application/json': {
-              data: components['schemas']['IdName'][]
-            }
-          }
-        }
-        /** @description 로그인 필요 / 토큰 만료 (UNAUTHORIZED) */
-        401: {
-          headers: {
-            [name: string]: unknown
-          }
-          content: {
-            'application/json': components['schemas']['ErrorResponse']
-          }
-        }
-        /** @description 권한 없음 (FORBIDDEN) / 비밀번호 변경 필요 (PASSWORD_CHANGE_REQUIRED) */
-        403: {
-          headers: {
-            [name: string]: unknown
-          }
-          content: {
-            'application/json': components['schemas']['ErrorResponse']
-          }
-        }
-      }
-    }
-    put?: never
-    post?: never
     delete?: never
     options?: never
     head?: never
@@ -1421,9 +1369,7 @@ export interface paths {
       requestBody?: {
         content: {
           'application/json': {
-            categoryId?: number
             title?: string
-            /** @default  */
             content?: string
           }
         }
@@ -3635,9 +3581,10 @@ export interface components {
     }
     ArchiveSummary: {
       id: number
-      category: components['schemas']['IdName']
       title: string
       createdBy: components['schemas']['UserRef']
+      files: components['schemas']['File'][]
+      links: components['schemas']['Link'][]
       fileCount: number
       linkCount: number
       /** Format: date-time */
@@ -3645,7 +3592,6 @@ export interface components {
     }
     ArchiveDetail: {
       id: number
-      category: components['schemas']['IdName']
       title: string
       content: string
       createdBy: components['schemas']['UserRef']
