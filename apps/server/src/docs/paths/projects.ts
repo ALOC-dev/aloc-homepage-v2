@@ -34,7 +34,8 @@ registry.registerPath({
   path: '/projects',
   tags,
   summary: '프로젝트 목록 (현재/지난)',
-  description: '공개. status 없으면 전체.',
+  description:
+    '공개. status 없으면 전체. generation을 주면 그 기수 프로젝트만 (예: ?status=ended&generation=3 → 3기 지난 프로젝트). 정렬: 기수 내림차순 → 시작일 내림차순.',
   request: { query: listQuery },
   responses: { 200: ok(z.array(ProjectSummary)), 400: errors[400] },
 })
@@ -63,6 +64,7 @@ registry.registerPath({
           title: 'ALOC 홈페이지',
           description: '동아리 홈페이지 리뉴얼',
           status: 'ongoing',
+          generation: 6,
           startedAt: new Date('2026-09-01'),
           memberIds: [2, 3],
         },

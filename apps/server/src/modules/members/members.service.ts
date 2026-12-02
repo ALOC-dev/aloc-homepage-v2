@@ -64,6 +64,12 @@ export const toMemberDetail = (m: MemberDetailRow) => ({
 
 export const activeUser = (id: number) => ({ id, deletedAt: null })
 
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/** 저장된 월·일을 "MM-DD"로. 없으면 null */
+export const formatBirthday = (month: number | null, day: number | null) =>
+  month && day ? `${pad2(month)}-${pad2(day)}` : null
+
 export const getMember = async (userId: number) => {
   const m = await prisma.user.findFirst({
     where: activeUser(userId),
@@ -94,12 +100,18 @@ export const listMembers = async (filter: {
 /**
  * 프로필 필드를 Prisma update data로 변환.
  * competitions는 보냈을 때만 기존 목록을 지우고 보낸 순서대로 다시 만든다.
+ * birthday({ month, day } | null)는 birthMonth·birthDay 컬럼으로 나눠 저장.
  */
 export const profileUpdateData = ({
   competitions,
+  birthday,
   ...rest
 }: ProfileUpdate) => ({
   ...rest,
+  ...(birthday !== undefined && {
+    birthMonth: birthday?.month ?? null,
+    birthDay: birthday?.day ?? null,
+  }),
   ...(competitions && {
     competitions: {
       deleteMany: {},

@@ -30,12 +30,11 @@ import {
 
 export const projectsRouter = Router()
 
-// GET /projects?status=ongoing|ended — 프로젝트 목록 (공개)
+// GET /projects?status=ongoing|ended&generation=3 — 프로젝트 목록 (공개)
 projectsRouter.get(
   '/projects',
   asyncHandler(async (req, res) => {
-    const { status } = parse(listQuery, req.query)
-    ok(res, await listProjects(status))
+    ok(res, await listProjects(parse(listQuery, req.query)))
   }),
 )
 

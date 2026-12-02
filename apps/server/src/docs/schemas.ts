@@ -56,6 +56,10 @@ export const Me = registry.register(
     role: z.enum(['USER', 'ADMIN']),
     mustChangePassword: z.boolean(),
     bio: z.string(),
+    birthday: z
+      .string()
+      .nullable()
+      .openapi({ description: '생일 MM-DD (연도 없음)', example: '05-12' }),
     photoUrl: z.string().nullable(),
     createdAt: dateTime(),
   }),
@@ -110,6 +114,11 @@ export const ProjectSummary = registry.register(
     id: z.number().int(),
     title: z.string(),
     status: z.enum(['ongoing', 'ended']),
+    generation: z
+      .number()
+      .int()
+      .nullable()
+      .openapi({ description: '진행 기수 (3 → 3기)', example: 3 }),
     startedAt: nullableDate(),
     endedAt: nullableDate(),
     members: z.array(
@@ -243,5 +252,52 @@ export const MaterialDetail = registry.register(
     links: z.array(LinkDto),
     createdAt: dateTime(),
     updatedAt: dateTime(),
+  }),
+)
+
+// ───── 캘린더 ─────
+
+const eventBase = {
+  eventId: z.number().int(),
+  title: z.string().openapi({ example: '알록 정기 모임' }),
+  description: z.string(),
+  location: z.string().nullable().openapi({ example: '21세기관 301호' }),
+  allDay: z.boolean(),
+  repeat: z.enum(['none', 'weekly']),
+  repeatUntil: nullableDate().openapi({
+    description: '반복 종료 시각 (그날 23:59:59 KST). null이면 계속 반복',
+  }),
+}
+
+export const CalendarOccurrence = registry.register(
+  'CalendarOccurrence',
+  z.object({
+    ...eventBase,
+    startAt: dateTime().openapi({
+      description: '이 회차의 시작 시각',
+      example: '2026-12-03T10:00:00.000Z',
+    }),
+    endAt: nullableDate().openapi({ description: '이 회차의 종료 시각' }),
+  }),
+)
+
+export const CalendarEvent = registry.register(
+  'CalendarEvent',
+  z.object({
+    ...eventBase,
+    startAt: dateTime().openapi({ description: '첫 회차 시작 시각' }),
+    endAt: nullableDate().openapi({ description: '첫 회차 종료 시각' }),
+  }),
+)
+
+export const Birthday = registry.register(
+  'Birthday',
+  z.object({
+    userId: z.number().int(),
+    name: z.string().openapi({ example: '배은주' }),
+    generation: z.number().int().nullable().openapi({ example: 2 }),
+    birthday: z.string().openapi({ description: 'MM-DD', example: '05-12' }),
+    month: z.number().int().openapi({ example: 5 }),
+    day: z.number().int().openapi({ example: 12 }),
   }),
 )

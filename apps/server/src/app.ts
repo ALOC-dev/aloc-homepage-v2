@@ -12,6 +12,7 @@ import { adminRouter } from './modules/admin/admin.router.js'
 import { albumsRouter } from './modules/albums/albums.router.js'
 import { archivesRouter } from './modules/archives/archives.router.js'
 import { authRouter } from './modules/auth/auth.router.js'
+import { calendarRouter } from './modules/calendar/calendar.router.js'
 import { filesRouter } from './modules/files/files.router.js'
 import { homeRouter } from './modules/home/home.router.js'
 import { materialsRouter } from './modules/materials/materials.router.js'
@@ -64,6 +65,7 @@ export const createApp = () => {
   api.use(membersRouter)
   api.use(materialsRouter)
   api.use(filesRouter)
+  api.use(calendarRouter)
   api.use(adminRouter)
 
   app.use(env.API_PREFIX || '/', api)
