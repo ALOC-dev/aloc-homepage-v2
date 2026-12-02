@@ -12,6 +12,7 @@ import './paths/albums.js'
 import './paths/members.js'
 import './paths/materials.js'
 import './paths/files.js'
+import './paths/calendar.js'
 import './paths/admin.js'
 
 export const buildOpenApiDocument = () =>

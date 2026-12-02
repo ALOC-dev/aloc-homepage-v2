@@ -28,6 +28,7 @@ const toSummary = (p: SummaryRow) => ({
   id: p.id,
   title: p.title,
   status: p.status === 'ONGOING' ? 'ongoing' : 'ended',
+  generation: p.generation,
   startedAt: p.startedAt,
   endedAt: p.endedAt,
   members: p.members.map(({ user }) => ({
@@ -55,11 +56,18 @@ const toDetail = (p: DetailRow) => ({
   updatedAt: p.updatedAt,
 })
 
-export const listProjects = async (status?: 'ONGOING' | 'ENDED') => {
+export const listProjects = async (filter: {
+  status?: 'ONGOING' | 'ENDED'
+  generation?: number
+}) => {
   const rows = await prisma.project.findMany({
-    where: { status },
+    where: { status: filter.status, generation: filter.generation },
     include: memberInclude,
-    orderBy: [{ startedAt: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }],
+    orderBy: [
+      { generation: { sort: 'desc', nulls: 'last' } },
+      { startedAt: { sort: 'desc', nulls: 'last' } },
+      { id: 'desc' },
+    ],
   })
   return rows.map(toSummary)
 }

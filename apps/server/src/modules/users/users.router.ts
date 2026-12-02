@@ -9,6 +9,7 @@ import { prisma } from '../../db/prisma.js'
 import { getUser, requireAuth } from '../../middlewares/auth.js'
 import { revokeAllRefreshTokens } from '../auth/auth.service.js'
 import { downloadUrl, removeStoredFiles } from '../files/files.service.js'
+import { formatBirthday } from '../members/members.service.js'
 
 export const usersRouter = Router()
 
@@ -27,14 +28,17 @@ usersRouter.get(
         role: true,
         mustChangePassword: true,
         bio: true,
+        birthMonth: true,
+        birthDay: true,
         photoFileId: true,
         createdAt: true,
       },
     })
-    const { photoFileId, id, ...rest } = me
+    const { photoFileId, id, birthMonth, birthDay, ...rest } = me
     ok(res, {
       userId: id,
       ...rest,
+      birthday: formatBirthday(birthMonth, birthDay),
       photoUrl: photoFileId ? downloadUrl(photoFileId) : null,
     })
   }),

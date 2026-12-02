@@ -43,6 +43,9 @@ model User {
   bio                String    @default("") @db.VarChar(1000)
   githubUrl          String?   @db.VarChar(2000)
   discordUrl         String?   @db.VarChar(2000)
+  /// 생일 (월·일만 저장, 연도는 받지 않음). 캘린더 생일 표시용
+  birthMonth         Int?
+  birthDay           Int?
   photoFileId        Int?      @unique
   photoFile          File?     @relation("UserPhoto", fields: [photoFileId], references: [id], onDelete: SetNull)
   createdAt          DateTime  @default(now())
@@ -61,6 +64,7 @@ model User {
   materials      Material[]
   files          File[]            @relation("FileUploader")
   links          Link[]
+  calendarEvents CalendarEvent[]
 }
 
 model Field {
@@ -109,6 +113,8 @@ model Project {
   title       String
   description String        @db.Text
   status      ProjectStatus @default(ONGOING)
+  /// 진행한 기수 (예: 3 → 3기 프로젝트). 지난 프로젝트를 기수별로 묶을 때 사용
+  generation  Int?
   startedAt   DateTime?
   endedAt     DateTime?
   createdById Int
@@ -121,6 +127,33 @@ model Project {
   presentations Presentation[]
 
   @@index([status])
+  @@index([generation])
+}
+
+enum EventRepeat {
+  NONE
+  WEEKLY
+}
+
+/// 알록 일정 (캘린더). WEEKLY면 startAt의 요일·시각으로 repeatUntil까지 매주 반복
+model CalendarEvent {
+  id          Int         @id @default(autoincrement())
+  title       String      @db.VarChar(100)
+  description String      @default("") @db.VarChar(2000)
+  location    String?     @db.VarChar(200)
+  startAt     DateTime
+  /// 없으면 startAt과 같은 시각에 끝나는 일정으로 취급
+  endAt       DateTime?
+  allDay      Boolean     @default(false)
+  repeat      EventRepeat @default(NONE)
+  /// 반복 종료일(포함). 없으면 계속 반복
+  repeatUntil DateTime?
+  createdById Int
+  createdBy   User        @relation(fields: [createdById], references: [id])
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([startAt])
 }
 
 model ProjectMember {

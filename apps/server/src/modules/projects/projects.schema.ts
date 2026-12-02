@@ -7,7 +7,13 @@ export const statusParam = z
     s === 'ongoing' ? 'ONGOING' : 'ENDED',
   )
 
-export const listQuery = z.object({ status: statusParam.optional() })
+/** 기수 (예: 3 → 3기) */
+const generation = z.coerce.number().int().min(0).max(100)
+
+export const listQuery = z.object({
+  status: statusParam.optional(),
+  generation: generation.optional(),
+})
 
 const date = z.coerce.date()
 
@@ -15,6 +21,7 @@ export const createBody = z.object({
   title: z.string().trim().min(1).max(100),
   description: z.string().max(5000).default(''),
   status: statusParam.default('ongoing'),
+  generation: generation.nullable().optional(),
   startedAt: date.nullable().optional(),
   endedAt: date.nullable().optional(),
   /** 등록자는 자동으로 멤버에 포함됨 */
@@ -26,6 +33,7 @@ export const updateBody = z
     title: z.string().trim().min(1).max(100),
     description: z.string().max(5000),
     status: statusParam,
+    generation: generation.nullable(),
     startedAt: date.nullable(),
     endedAt: date.nullable(),
   })

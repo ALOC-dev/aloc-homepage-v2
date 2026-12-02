@@ -54,7 +54,7 @@ registry.registerPath({
   tags,
   summary: '내 프로필 수정',
   description:
-    '보낸 필드만 수정. bio 최대 500자, 줄바꿈 허용(빈 문자열이면 자기소개 없음). githubUrl은 github.com 주소만, discordUrl은 http(s) 주소. 링크에 빈 문자열이나 null을 보내면 삭제. competitions는 보낸 배열로 통째로 교체(최대 30개, 각 200자 이하).',
+    '보낸 필드만 수정. bio 최대 500자, 줄바꿈 허용(빈 문자열이면 자기소개 없음). githubUrl은 github.com 주소만, discordUrl은 http(s) 주소. 링크에 빈 문자열이나 null을 보내면 삭제. competitions는 보낸 배열로 통째로 교체(최대 30개, 각 200자 이하). birthday는 "MM-DD"(연도 없음, 예: "05-12"), 빈 문자열이나 null이면 삭제. 생일은 캘린더(GET /calendar/birthdays)에만 보이고 멤버 상세에는 나오지 않습니다.',
   security: auth,
   request: {
     body: json(
@@ -64,6 +64,7 @@ registry.registerPath({
           githubUrl: 'https://github.com/ALOC-dev',
           discordUrl: 'https://discord.com/users/123456789012345678',
           competitions: ['ICPC 서울 리저널 2026 본선'],
+          birthday: '05-12',
         },
       }),
     ),
@@ -107,7 +108,7 @@ registry.registerPath({
   tags,
   summary: '다른 멤버 정보 수정 (관리자)',
   description:
-    '보낸 필드만 수정. fieldIds를 보내면 분야를 그 목록으로 교체. bio·githubUrl·discordUrl·competitions 규칙은 PATCH /members/me 와 같음.',
+    '보낸 필드만 수정. fieldIds를 보내면 분야를 그 목록으로 교체. bio·githubUrl·discordUrl·competitions·birthday 규칙은 PATCH /members/me 와 같음.',
   security: auth,
   request: {
     params: idParams('userId'),

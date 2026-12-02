@@ -29,6 +29,32 @@ export const competitions = z
   )
   .max(30, '대회는 최대 30개까지 등록할 수 있습니다')
 
+/** 해당 월에 있는 날짜인지 (2월 29일 허용) */
+const isValidMonthDay = (month: number, day: number) =>
+  day <= new Date(Date.UTC(2000, month, 0)).getUTCDate()
+
+/**
+ * 생일 "MM-DD" (예: "05-12"). 연도는 받지 않음.
+ * 빈 문자열("")이나 null이면 삭제. { month, day } 로 변환됨
+ */
+export const birthday = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+  z
+    .string()
+    .trim()
+    .regex(/^\d{2}-\d{2}$/, '생일은 MM-DD 형식이어야 합니다 (예: 05-12)')
+    .transform((v) => {
+      const [month, day] = v.split('-').map(Number)
+      return { month, day }
+    })
+    .refine(
+      ({ month, day }) =>
+        month >= 1 && month <= 12 && day >= 1 && isValidMonthDay(month, day),
+      { message: '없는 날짜입니다' },
+    )
+    .nullable(),
+)
+
 export const listQuery = z.object({
   fieldId: id.optional(),
   generation: z.coerce.number().int().min(0).optional(),
@@ -39,7 +65,7 @@ const nonEmptyMessage = { message: '수정할 필드가 없습니다' }
 
 /** 내 프로필 수정. 보낸 필드만 수정 */
 export const updateMeBody = z
-  .object({ bio, githubUrl, discordUrl, competitions })
+  .object({ bio, githubUrl, discordUrl, competitions, birthday })
   .partial()
   .refine(nonEmpty, nonEmptyMessage)
 
@@ -52,6 +78,7 @@ export const adminUpdateBody = z
     githubUrl,
     discordUrl,
     competitions,
+    birthday,
     fieldIds: z.array(id).max(20),
   })
   .partial()
