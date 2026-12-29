@@ -298,3 +298,16 @@ model Link {
   @@index([archiveId])
   @@index([materialId])
 }
+
+// ───────────────────────── 요청 제한 ─────────────────────────
+
+/// 로그인 시도 횟수. 서버 인스턴스끼리 공유하려고 메모리 대신 DB에 저장
+model RateLimit {
+  /// "login:" + IP
+  key     String   @id
+  hits    Int
+  /// 이 시각이 지나면 1부터 다시 셈
+  resetAt DateTime
+
+  @@index([resetAt])
+}

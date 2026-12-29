@@ -5,6 +5,7 @@ import { ErrorCode, unauthorized } from '../../common/errors.js'
 import { noContent, ok } from '../../common/response.js'
 import { parse } from '../../common/validation.js'
 import { env } from '../../config/env.js'
+import { prisma } from '../../db/prisma.js'
 import { loginBody } from './auth.schema.js'
 import * as authService from './auth.service.js'
 import {
@@ -13,15 +14,17 @@ import {
   readRefreshCookie,
   setRefreshCookie,
 } from './cookies.js'
+import { PrismaRateLimitStore } from './prismaRateLimitStore.js'
 
 export const authRouter = Router()
 
-// 무차별 대입 방지: IP당 15분에 10회
+// 무차별 대입 방지: IP당 15분에 10회 (서버리스 인스턴스끼리 공유하도록 DB에 저장)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: env.NODE_ENV === 'test' ? 1000 : 10,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  store: new PrismaRateLimitStore(prisma, 'login:'),
   message: {
     error: {
       code: ErrorCode.TOO_MANY_REQUESTS,
